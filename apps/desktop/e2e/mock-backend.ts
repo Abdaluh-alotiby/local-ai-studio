@@ -53,7 +53,7 @@ export class MockBackend {
     const p = url.pathname;
     const m = `${req.method} ${p}`;
 
-    if (m === 'GET /api/v1/health') return json(200, { status: 'ok', version: '0.1.0' });
+    if (m === 'GET /api/v1/health') return json(200, { status: 'ok', version: '0.8.0' });
     if (m === 'POST /api/v1/auth/local') {
       if (req.headers['x-local-bootstrap'] !== this.bootstrap) return err(403, 'local_only');
       const far = '2099-01-01T00:00:00Z';

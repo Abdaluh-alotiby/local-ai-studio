@@ -11,7 +11,7 @@ iPhone / Android / Windows desktop app ──(LAN or Tailscale, paired token)─
                                                          GPU worker ──► ComfyUI (127.0.0.1 only) ──► RTX GPU
 ```
 
-## What it does today (v0.1.0)
+## What it does today (v0.8.0 beta)
 
 | | Verified on an RTX 5080 16 GB |
 |---|---|

@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 (or run this workflow manually *from a tag*). Every build and test must pass;
+# Push a tag like v0.8.0, or v0.8.0-beta.1 for a pre-release (or run this workflow manually *from a tag*). Every build and test must pass;
 # only then is the GitHub Release created, so a release never carries an unvalidated artifact.
 
 on:
@@ -22,6 +22,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      base: ${{ steps.v.outputs.base }}
     steps:
       - uses: actions/checkout@v5
       - id: v
@@ -30,7 +31,9 @@ jobs:
             echo "::error::Run the release from a tag (v1.2.3), not from a branch."; exit 1
           fi
           TAG="${GITHUB_REF_NAME#v}"
-          python3 - "$TAG" <<'PY'
+          # A pre-release tag (v0.8.0-beta.1) ships files versioned 0.8.0: iOS and Android need numeric versions.
+          BASE="${TAG%%-*}"
+          python3 - "$BASE" <<'PY'
           import json, sys, tomllib
           tag = sys.argv[1]
           found = {
@@ -47,6 +50,7 @@ jobs:
           print(f"All versions are {tag}")
           PY
           echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
           case "$TAG" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
 
   backend:
@@ -110,7 +114,14 @@ jobs:
       - name: Write release notes
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          BASE: ${{ needs.version.outputs.base }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            BETA_NOTE="> **Beta.** This is a pre-release for testing. Expect rough edges and report problems in Issues."
+          else
+            BETA_NOTE=""
+          fi
           SIGNING="$(cat artifacts/android-apk/android-signing.txt)"
           if [ "$SIGNING" = "release-key" ]; then
             APK_NOTE="Signed with the project's release key: future versions install over it."
@@ -125,6 +136,8 @@ jobs:
           cat > release/NOTES.md <<EOF
           ## Local AI Studio ${VERSION}
 
+          ${BETA_NOTE}
+
           Everything runs on your own Windows PC with an NVIDIA GPU. No cloud inference, no accounts.
 
           ### Files
@@ -133,8 +146,8 @@ jobs:
           | \`LocalAIStudio-Backend.zip\` | The PC server. Unzip, then follow **Backend installation** below. |
           | \`LocalAIStudio.ipa\` | iPhone app, **unsigned**. It will not install as-is: sign it with Sideloadly or 3uTools (docs/IOS_SIDELOADING.md). Free Apple IDs: re-sign every 7 days. |
           | \`LocalAIStudio.apk\` | Android app. ${APK_NOTE} |
-          | \`LocalAIStudio-Setup-${VERSION}.exe\` | Windows desktop app (installer, per-user, no admin). Controls the backend on this PC or pairs with another. ${EXE_NOTE} |
-          | \`LocalAIStudio-${VERSION}-win-x64.zip\` | The same desktop app, portable (unzip and run \`LocalAIStudio.exe\`). |
+          | \`LocalAIStudio-Setup-${BASE}.exe\` | Windows desktop app (installer, per-user, no admin). Controls the backend on this PC or pairs with another. ${EXE_NOTE} |
+          | \`LocalAIStudio-${BASE}-win-x64.zip\` | The same desktop app, portable (unzip and run \`LocalAIStudio.exe\`). |
           | \`SHA256SUMS.txt\` | Checksums. Verify with \`Get-FileHash <file> -Algorithm SHA256\` (Windows) or \`sha256sum -c SHA256SUMS.txt\`. |
 
           ### Backend installation (Windows 11, NVIDIA RTX GPU)
