@@ -1,0 +1,19 @@
+{
+  "name": "@las/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Platform-free client logic: job state, progress, capability-driven params, sizing, formatting",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@las/types": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2"
+  }
+}

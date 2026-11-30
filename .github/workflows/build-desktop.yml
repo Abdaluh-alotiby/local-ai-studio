@@ -1,0 +1,96 @@
+name: Build desktop installer
+
+# Produces LocalAIStudio-Setup-<version>.exe (NSIS, per-user) and a portable zip. The installer holds
+# the desktop app only, never the backend. Unsigned unless the optional signing secrets are set:
+# Windows SmartScreen then warns on first run (docs/DESKTOP.md explains "More info → Run anyway").
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      WIN_CSC_LINK:
+        required: false
+      WIN_CSC_KEY_PASSWORD:
+        required: false
+  push:
+    branches: [main]
+    paths:
+      - apps/desktop/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/build-desktop.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-desktop-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Fetch the Electron binary
+        run: node node_modules/electron/install.js
+
+      - name: Typecheck and unit tests
+        run: |
+          pnpm --filter @las/desktop typecheck
+          pnpm --filter @las/desktop test
+
+      - name: Build and package (NSIS + zip)
+        working-directory: apps/desktop
+        env:
+          # Optional code signing. Empty secrets → electron-builder skips signing.
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; echo "No signing certificate: building unsigned."; fi
+          pnpm package
+
+      - name: Smoke test the packaged app
+        working-directory: apps/desktop
+        run: |
+          LAS_USER_DATA="$RUNNER_TEMP/las-smoke" ./release/win-unpacked/LocalAIStudio.exe --smoke-test | tee smoke.log
+          grep -q SMOKE_OK smoke.log
+
+      - name: Electron end-to-end against the built app (mock studio)
+        working-directory: apps/desktop
+        run: npx playwright test e2e/app.spec.ts
+
+      - name: Checksums
+        working-directory: apps/desktop/release
+        env:
+          SIGNED: ${{ secrets.WIN_CSC_LINK != '' }}
+        run: |
+          VERSION=$(node -p "require('../package.json').version")
+          EXE="LocalAIStudio-Setup-${VERSION}.exe"
+          ZIP="LocalAIStudio-${VERSION}-win-x64.zip"
+          test -f "$EXE" && test -f "$ZIP"
+          mkdir -p ../dist-desktop
+          cp "$EXE" "$ZIP" ../dist-desktop/
+          (cd ../dist-desktop && sha256sum "$EXE" "$ZIP" > desktop.sha256 && cat desktop.sha256)
+          if [ "$SIGNED" = "true" ]; then echo signed; else echo unsigned; fi > ../dist-desktop/desktop-signing.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-installer
+          path: apps/desktop/dist-desktop/*
+          if-no-files-found: error
+          retention-days: 14

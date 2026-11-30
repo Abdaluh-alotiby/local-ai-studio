@@ -1,0 +1,77 @@
+name: Desktop app tests
+
+# Typecheck, unit/component tests, and Playwright driving the real Electron app against a mock
+# studio (no GPU on GitHub runners). The live GPU suite (e2e/live.spec.ts) runs on the studio PC only.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: &desktop-paths
+      - apps/desktop/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/desktop-tests.yml
+  pull_request:
+    paths: *desktop-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Fetch the Electron binary (install scripts are not run by pnpm)
+        run: node node_modules/electron/install.js
+
+      - name: Typecheck
+        run: pnpm --filter @las/desktop typecheck
+
+      - name: Build (main, preload, renderer)
+        run: pnpm --filter @las/desktop build
+
+      - name: Unit and component tests
+        run: pnpm --filter @las/desktop test
+
+      - name: Smoke test (renderer loads under the production CSP)
+        working-directory: apps/desktop
+        run: |
+          LAS_USER_DATA="$RUNNER_TEMP/las-smoke" npx electron . --smoke-test | tee smoke.log
+          grep -q SMOKE_OK smoke.log
+
+      - name: Electron end-to-end (mock studio)
+        working-directory: apps/desktop
+        run: npx playwright test e2e/app.spec.ts
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-e2e-report
+          path: |
+            apps/desktop/playwright-report
+            apps/desktop/test-results
+          retention-days: 7

@@ -1,0 +1,34 @@
+{
+  "id": "z_image_i2i",
+  "version": 1,
+  "description": "Z-Image Turbo image-to-image: the reference image is resized to the target size, VAE-encoded and partially re-noised (denoise).",
+  "graph": {
+    "28": { "class_type": "UNETLoader", "inputs": { "unet_name": "z_image_turbo_bf16.safetensors", "weight_dtype": "default" } },
+    "30": { "class_type": "CLIPLoader", "inputs": { "clip_name": "qwen_3_4b_fp8_mixed.safetensors", "type": "lumina2", "device": "default" } },
+    "29": { "class_type": "VAELoader", "inputs": { "vae_name": "ae.safetensors" } },
+    "11": { "class_type": "ModelSamplingAuraFlow", "inputs": { "model": ["28", 0], "shift": 3.0 } },
+    "27": { "class_type": "CLIPTextEncode", "inputs": { "clip": ["30", 0], "text": "" } },
+    "33": { "class_type": "ConditioningZeroOut", "inputs": { "conditioning": ["27", 0] } },
+    "40": { "class_type": "LoadImage", "inputs": { "image": "" } },
+    "41": { "class_type": "ImageScale", "inputs": { "image": ["40", 0], "upscale_method": "lanczos", "width": 1024, "height": 1024, "crop": "center" } },
+    "42": { "class_type": "VAEEncode", "inputs": { "pixels": ["41", 0], "vae": ["29", 0] } },
+    "3": { "class_type": "KSampler", "inputs": {
+      "model": ["11", 0], "positive": ["27", 0], "negative": ["33", 0], "latent_image": ["42", 0],
+      "seed": 0, "steps": 8, "cfg": 1.0, "sampler_name": "res_multistep", "scheduler": "simple", "denoise": 0.6 } },
+    "8": { "class_type": "VAEDecode", "inputs": { "samples": ["3", 0], "vae": ["29", 0] } },
+    "9": { "class_type": "SaveImage", "inputs": { "images": ["8", 0], "filename_prefix": "las/image" } }
+  },
+  "bindings": {
+    "prompt": [["27", "text"]],
+    "input_image": [["40", "image"]],
+    "seed": [["3", "seed"]],
+    "steps": [["3", "steps"]],
+    "cfg": [["3", "cfg"]],
+    "denoise": [["3", "denoise"]],
+    "width": [["41", "width"]],
+    "height": [["41", "height"]],
+    "filename_prefix": [["9", "filename_prefix"]]
+  },
+  "progress": { "sampler_nodes": ["3"] },
+  "output": { "node": "9", "kind": "image" }
+}

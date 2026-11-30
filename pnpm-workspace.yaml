@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm runs no dependency build scripts unless they are listed here.
+# (Electron 45 has no install script: it downloads its binary on first use, verified against the
+# package's checksums.json.)
+allowBuilds:
+  # Squirrel.Windows installer support pulled in by electron-builder; this project builds NSIS only.
+  electron-winstaller: false
+
+# React Native's Metro bundler resolves a hoisted node_modules most reliably in a monorepo.
+nodeLinker: hoisted

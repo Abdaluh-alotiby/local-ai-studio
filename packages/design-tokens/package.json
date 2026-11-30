@@ -1,0 +1,14 @@
+{
+  "name": "@las/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Colors, typography, spacing, radii and motion as plain data, shared by mobile and desktop",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

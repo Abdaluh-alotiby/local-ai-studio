@@ -1,0 +1,47 @@
+{
+  "id": "wan22_i2v_14b",
+  "version": 1,
+  "description": "Wan 2.2 I2V A14B (fp8_scaled high/low-noise experts) with lightx2v 4-step LoRAs. Derived from the official ComfyUI template video_wan2_2_14B_i2v with its 4-step LoRA path enabled. The high-noise expert runs steps [0, steps_split), the low-noise expert runs [steps_split, steps).",
+  "graph": {
+    "95": { "class_type": "UNETLoader", "inputs": { "unet_name": "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", "weight_dtype": "default" } },
+    "96": { "class_type": "UNETLoader", "inputs": { "unet_name": "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors", "weight_dtype": "default" } },
+    "101": { "class_type": "LoraLoaderModelOnly", "inputs": { "model": ["95", 0], "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", "strength_model": 1.0 } },
+    "102": { "class_type": "LoraLoaderModelOnly", "inputs": { "model": ["96", 0], "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", "strength_model": 1.0 } },
+    "104": { "class_type": "ModelSamplingSD3", "inputs": { "model": ["101", 0], "shift": 5.0 } },
+    "103": { "class_type": "ModelSamplingSD3", "inputs": { "model": ["102", 0], "shift": 5.0 } },
+    "84": { "class_type": "CLIPLoader", "inputs": { "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan", "device": "default" } },
+    "90": { "class_type": "VAELoader", "inputs": { "vae_name": "wan_2.1_vae.safetensors" } },
+    "93": { "class_type": "CLIPTextEncode", "inputs": { "clip": ["84", 0], "text": "" } },
+    "89": { "class_type": "CLIPTextEncode", "inputs": { "clip": ["84", 0], "text": "" } },
+    "97": { "class_type": "LoadImage", "inputs": { "image": "" } },
+    "98": { "class_type": "WanImageToVideo", "inputs": {
+      "positive": ["93", 0], "negative": ["89", 0], "vae": ["90", 0], "start_image": ["97", 0],
+      "width": 832, "height": 480, "length": 81, "batch_size": 1 } },
+    "86": { "class_type": "KSamplerAdvanced", "inputs": {
+      "model": ["104", 0], "positive": ["98", 0], "negative": ["98", 1], "latent_image": ["98", 2],
+      "add_noise": "enable", "noise_seed": 0, "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+      "start_at_step": 0, "end_at_step": 2, "return_with_leftover_noise": "enable" } },
+    "85": { "class_type": "KSamplerAdvanced", "inputs": {
+      "model": ["103", 0], "positive": ["98", 0], "negative": ["98", 1], "latent_image": ["86", 0],
+      "add_noise": "disable", "noise_seed": 0, "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+      "start_at_step": 2, "end_at_step": 10000, "return_with_leftover_noise": "disable" } },
+    "87": { "class_type": "VAEDecode", "inputs": { "samples": ["85", 0], "vae": ["90", 0] } },
+    "94": { "class_type": "CreateVideo", "inputs": { "images": ["87", 0], "fps": 16 } },
+    "108": { "class_type": "SaveVideo", "inputs": { "video": ["94", 0], "filename_prefix": "las/video", "format": "mp4", "format.codec": "h264" } }
+  },
+  "bindings": {
+    "prompt": [["93", "text"]],
+    "negative_prompt": [["89", "text"]],
+    "input_image": [["97", "image"]],
+    "seed": [["86", "noise_seed"]],
+    "steps": [["86", "steps"], ["85", "steps"]],
+    "steps_split": [["86", "end_at_step"], ["85", "start_at_step"]],
+    "width": [["98", "width"]],
+    "height": [["98", "height"]],
+    "frames": [["98", "length"]],
+    "fps": [["94", "fps"]],
+    "filename_prefix": [["108", "filename_prefix"]]
+  },
+  "progress": { "sampler_nodes": ["86", "85"] },
+  "output": { "node": "108", "kind": "video" }
+}

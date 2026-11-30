@@ -1,0 +1,103 @@
+name: Mobile and shared packages
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: &js-paths
+      - apps/mobile/**
+      - packages/**
+      - backend/studio/api/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/mobile-tests.yml
+  pull_request:
+    paths: *js-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # The desktop app has its own Windows workflow (desktop-tests.yml).
+      - name: Typecheck every workspace
+        run: pnpm -r --if-present --filter '!@las/desktop' typecheck
+
+      - name: Unit tests (core, api-client, mobile i18n parity)
+        run: pnpm -r --if-present --filter '!@las/desktop' test
+
+      - name: Lint (mobile)
+        run: pnpm --filter @las/mobile lint
+
+      - name: Expo doctor
+        working-directory: apps/mobile
+        run: npx --yes expo-doctor
+
+      - name: Bundle iOS and Android JavaScript (catches Metro resolution errors without a Mac)
+        working-directory: apps/mobile
+        run: |
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/export-ios"
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/export-android"
+
+      # OpenAPI drift: the committed schema must equal what the backend generates, and the generated
+      # TypeScript must equal what that schema produces. Either mismatch means someone forgot `pnpm gen:types`.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: OpenAPI drift check
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          uv sync --frozen --project backend
+          uv run --project backend python -m studio.api.export_openapi "$RUNNER_TEMP/openapi.json"
+          if ! diff -u packages/types/openapi.json "$RUNNER_TEMP/openapi.json"; then
+            echo "::error::packages/types/openapi.json is stale. Run: pnpm gen:types"
+            exit 1
+          fi
+          pnpm --filter @las/types check
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: npm advisories (production dependencies, high and above)
+        run: pnpm audit --prod --audit-level high
+      - uses: astral-sh/setup-uv@v6
+      - name: Python advisories (locked backend dependencies)
+        run: |
+          uv export --project backend --frozen --no-dev --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --strict -r "$RUNNER_TEMP/requirements.txt"
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

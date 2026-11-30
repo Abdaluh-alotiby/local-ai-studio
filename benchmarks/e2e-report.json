@@ -1,0 +1,54 @@
+{
+  "started": "2026-11-29T19:56:24+00:00",
+  "checks": {
+    "t2i": {
+      "status": "completed",
+      "error": null,
+      "timings": {
+        "loading_model": 0.33,
+        "post_processing": 0.0,
+        "encoding": 2.65,
+        "generating": 7.89,
+        "decoding": 0.55,
+        "saving": 0.4,
+        "total": 12.07
+      },
+      "stages_seen": [
+        "loading_model",
+        "post_processing",
+        "loading_model",
+        "encoding",
+        "post_processing",
+        "loading_model",
+        "post_processing",
+        "generating",
+        "decoding",
+        "saving"
+      ],
+      "progress_events": 18,
+      "step_events": 7,
+      "max_step_seen": 8,
+      "progress_monotonic": true,
+      "previews": 4,
+      "media_id": "022b92f8db864d579e08af250ae3b912",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 1073357,
+      "metadata_keys": [
+        "model_files",
+        "model_id",
+        "model_version",
+        "params",
+        "provider",
+        "quantization",
+        "task",
+        "template",
+        "template_version"
+      ],
+      "ok": true,
+      "elapsed_s": 12.6
+    }
+  }
+}

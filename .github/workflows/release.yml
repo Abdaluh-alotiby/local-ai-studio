@@ -1,0 +1,165 @@
+name: Release
+
+# Push a tag like v0.1.0 (or run this workflow manually *from a tag*). Every build and test must pass;
+# only then is the GitHub Release created, so a release never carries an unvalidated artifact.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Tag matches every version field
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        run: |
+          if [ "${{ github.ref_type }}" != "tag" ]; then
+            echo "::error::Run the release from a tag (v1.2.3), not from a branch."; exit 1
+          fi
+          TAG="${GITHUB_REF_NAME#v}"
+          python3 - "$TAG" <<'PY'
+          import json, sys, tomllib
+          tag = sys.argv[1]
+          found = {
+              "package.json": json.load(open("package.json"))["version"],
+              "apps/mobile/package.json": json.load(open("apps/mobile/package.json"))["version"],
+              "apps/mobile/app.json": json.load(open("apps/mobile/app.json"))["expo"]["version"],
+              "apps/desktop/package.json": json.load(open("apps/desktop/package.json"))["version"],
+              "backend/pyproject.toml": tomllib.load(open("backend/pyproject.toml", "rb"))["project"]["version"],
+          }
+          bad = {k: v for k, v in found.items() if v != tag}
+          if bad:
+              print(f"::error::Tag v{tag} does not match: {bad}")
+              sys.exit(1)
+          print(f"All versions are {tag}")
+          PY
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+          case "$TAG" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
+
+  backend:
+    needs: version
+    uses: ./.github/workflows/backend-tests.yml
+
+  js:
+    needs: version
+    uses: ./.github/workflows/mobile-tests.yml
+
+  ios:
+    needs: [backend, js]
+    uses: ./.github/workflows/build-ios.yml
+
+  android:
+    needs: [backend, js]
+    uses: ./.github/workflows/build-android.yml
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  desktop:
+    needs: [backend, js]
+    uses: ./.github/workflows/build-desktop.yml
+    secrets:
+      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+  publish:
+    needs: [version, ios, android, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Assemble release files
+        run: |
+          mkdir -p release
+          # Re-verify the per-build checksums before trusting the files.
+          (cd artifacts/ios-ipa && sha256sum -c LocalAIStudio.ipa.sha256)
+          (cd artifacts/android-apk && sha256sum -c LocalAIStudio.apk.sha256)
+          cp artifacts/ios-ipa/LocalAIStudio.ipa release/
+          cp artifacts/android-apk/LocalAIStudio.apk release/
+          (cd artifacts/desktop-installer && sha256sum -c desktop.sha256)
+          cp artifacts/desktop-installer/LocalAIStudio-Setup-*.exe artifacts/desktop-installer/LocalAIStudio-*-win-x64.zip release/
+          # Backend bundle straight from the tagged commit: code, scripts, registry and workflow templates only.
+          # Never includes data/, model weights, media, the database or secrets (all git-ignored anyway).
+          git archive --format=zip -o release/LocalAIStudio-Backend.zip "$GITHUB_SHA" \
+            backend scripts models workflows docs .env.example README.md LICENSE SECURITY.md
+          (cd release && sha256sum LocalAIStudio.ipa LocalAIStudio.apk LocalAIStudio-Backend.zip LocalAIStudio-Setup-*.exe LocalAIStudio-*-win-x64.zip > SHA256SUMS.txt)
+          cat release/SHA256SUMS.txt
+          ls -l release
+
+      - name: Write release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          SIGNING="$(cat artifacts/android-apk/android-signing.txt)"
+          if [ "$SIGNING" = "release-key" ]; then
+            APK_NOTE="Signed with the project's release key: future versions install over it."
+          else
+            APK_NOTE="Signed with the Android **debug** key (no release keystore configured). To update, uninstall the previous build first."
+          fi
+          if [ "$(cat artifacts/desktop-installer/desktop-signing.txt)" = "signed" ]; then
+            EXE_NOTE="Code-signed."
+          else
+            EXE_NOTE="**Unsigned**: Windows SmartScreen warns on first run. Choose *More info → Run anyway* after checking the SHA-256 (docs/DESKTOP.md)."
+          fi
+          cat > release/NOTES.md <<EOF
+          ## Local AI Studio ${VERSION}
+
+          Everything runs on your own Windows PC with an NVIDIA GPU. No cloud inference, no accounts.
+
+          ### Files
+          | File | What it is |
+          |---|---|
+          | \`LocalAIStudio-Backend.zip\` | The PC server. Unzip, then follow **Backend installation** below. |
+          | \`LocalAIStudio.ipa\` | iPhone app, **unsigned**. It will not install as-is: sign it with Sideloadly or 3uTools (docs/IOS_SIDELOADING.md). Free Apple IDs: re-sign every 7 days. |
+          | \`LocalAIStudio.apk\` | Android app. ${APK_NOTE} |
+          | \`LocalAIStudio-Setup-${VERSION}.exe\` | Windows desktop app (installer, per-user, no admin). Controls the backend on this PC or pairs with another. ${EXE_NOTE} |
+          | \`LocalAIStudio-${VERSION}-win-x64.zip\` | The same desktop app, portable (unzip and run \`LocalAIStudio.exe\`). |
+          | \`SHA256SUMS.txt\` | Checksums. Verify with \`Get-FileHash <file> -Algorithm SHA256\` (Windows) or \`sha256sum -c SHA256SUMS.txt\`. |
+
+          ### Backend installation (Windows 11, NVIDIA RTX GPU)
+          1. Unzip \`LocalAIStudio-Backend.zip\` to a folder on a drive with about 100 GB free (all three models take 68 GB; for example \`D:\\LocalAIStudio\`).
+          2. In PowerShell in that folder: \`.\\scripts\\setup.ps1\` (installs the Python runtime and the inference engine; it asks before any large download).
+          3. Check the machine: \`.\\scripts\\doctor.ps1\`.
+          4. Start the server: \`.\\scripts\\start.ps1\`.
+          5. Pair your phone: \`.\\scripts\\pair.ps1\` and scan the QR code in the app.
+
+          Full guide: docs/WINDOWS_SETUP.md. Measured speeds on an RTX 5080: docs/BENCHMARKS.md.
+          EOF
+          cat release/NOTES.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Local AI Studio ${{ needs.version.outputs.version }}
+          body_path: release/NOTES.md
+          generate_release_notes: true
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            release/LocalAIStudio.ipa
+            release/LocalAIStudio.apk
+            release/LocalAIStudio-Backend.zip
+            release/LocalAIStudio-Setup-*.exe
+            release/LocalAIStudio-*-win-x64.zip
+            release/SHA256SUMS.txt

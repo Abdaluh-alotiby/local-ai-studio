@@ -1,0 +1,40 @@
+# Windows installer for the desktop app. The installer contains the app only, never the backend,
+# models or Python: the app controls the studio folder you already set up (docs/WINDOWS_SETUP.md).
+appId: com.almorjy.localaistudio.desktop
+productName: Local AI Studio
+executableName: LocalAIStudio
+copyright: Copyright © 2026 Local AI Studio contributors
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+asar: true
+npmRebuild: false
+# Every dependency is a devDependency bundled by electron-vite, so no node_modules ship.
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+  icon: resources/icon.png
+  artifactName: LocalAIStudio-${version}-win-x64.${ext}
+  # Unsigned unless CSC_LINK / CSC_KEY_PASSWORD are set (GitHub secrets). See docs/DESKTOP.md.
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Local AI Studio
+  artifactName: LocalAIStudio-Setup-${version}.${ext}
+  deleteAppDataOnUninstall: false
+publish: null

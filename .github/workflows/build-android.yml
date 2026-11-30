@@ -1,0 +1,129 @@
+name: Build Android (APK)
+
+# Release APK. Signing:
+#  * With the repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and
+#    ANDROID_KEY_PASSWORD set, the APK is signed with that release key (keep the key: updates need the same one).
+#  * Without them it is signed with the Android debug key: installable by sideloading, but every build has a
+#    different key, so installing a new build requires uninstalling the old one first. The job summary says which.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+  push:
+    branches: [main]
+    paths: &android-paths
+      - apps/mobile/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/build-android.yml
+  pull_request:
+    paths: *android-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PACKAGE_ID: com.almorjy.localaistudio
+  APK_NAME: LocalAIStudio.apk
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the native Android project (Expo prebuild)
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build Release APK
+        id: build
+        working-directory: apps/mobile/android
+        # Secrets reach only this step's environment; they are never written to files other than the keystore.
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ARGS=(:app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a)
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            KS="$RUNNER_TEMP/release.jks"
+            echo "$KS_B64" | base64 -d > "$KS"
+            ARGS+=("-Pandroid.injected.signing.store.file=$KS"
+                   "-Pandroid.injected.signing.store.password=$KS_PASS"
+                   "-Pandroid.injected.signing.key.alias=$KEY_ALIAS"
+                   "-Pandroid.injected.signing.key.password=$KEY_PASS")
+            echo "mode=release-key" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=debug-key" >> "$GITHUB_OUTPUT"
+            echo "::warning::No release keystore secrets: the APK is signed with the debug key."
+          fi
+          ./gradlew "${ARGS[@]}"
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Validate APK (package, signature, bundled JavaScript, native libraries)
+        working-directory: apps/mobile/android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          [ -f "$APK" ] || { echo "::error::$APK not found"; ls -R app/build/outputs/apk || true; exit 1; }
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/aapt2" dump badging "$APK" | head -3
+          "$BT/aapt2" dump badging "$APK" | grep -q "package: name='$PACKAGE_ID'" || { echo "::error::wrong package id"; exit 1; }
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | head -12
+          unzip -l "$APK" | grep -q 'assets/index.android.bundle' || { echo "::error::JS bundle missing: the app would need Metro"; exit 1; }
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/' || { echo "::error::no arm64-v8a native libraries"; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$APK" "$GITHUB_WORKSPACE/dist/$APK_NAME"
+          ls -l "$GITHUB_WORKSPACE/dist/$APK_NAME"
+
+      - name: SHA-256 checksum
+        working-directory: dist
+        run: sha256sum "$APK_NAME" | tee "$APK_NAME.sha256"
+
+      - name: Record signing mode
+        run: |
+          echo "${{ steps.build.outputs.mode }}" > dist/android-signing.txt
+          echo "APK signed with: **${{ steps.build.outputs.mode }}**" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: |
+            dist/LocalAIStudio.apk
+            dist/LocalAIStudio.apk.sha256
+            dist/android-signing.txt
+          if-no-files-found: error
+          retention-days: 30

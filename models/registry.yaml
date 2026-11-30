@@ -1,0 +1,179 @@
+# Local AI Studio model registry.
+#
+# This is the ONLY list of models the server will download or load. Clients cannot add sources.
+# Every file is pinned to a repository revision and verified against its SHA-256 before use.
+# Only .safetensors files are allowed. `dest` is the ComfyUI models sub-folder.
+#
+# Hardware numbers come from real benchmarks (benchmarks/results.json). Nothing here is a
+# measurement unless it is in that file.
+
+version: 1
+
+sources:
+  z_image:
+    repo: Comfy-Org/z_image_turbo
+    revision: 6fc90a3b1b653e935a0d175e260736de25b84df5
+  wan22:
+    repo: Comfy-Org/Wan_2.2_ComfyUI_Repackaged
+    revision: 5df3a4a3ed0628002308022198249dbbbd045d09
+
+files:
+  z_image_turbo_bf16:
+    source: z_image
+    path: split_files/diffusion_models/z_image_turbo_bf16.safetensors
+    dest: diffusion_models
+    size: 12309866400
+    sha256: 2407613050b809ffdff18a4ac99af83ea6b95443ecebdf80e064a79c825574a6
+  qwen_3_4b_fp8_mixed:
+    source: z_image
+    path: split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors
+    dest: text_encoders
+    size: 5631994051
+    sha256: 72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15
+  flux_ae_vae:
+    source: z_image
+    path: split_files/vae/ae.safetensors
+    dest: vae
+    size: 335304388
+    sha256: afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38
+  umt5_xxl_fp8:
+    source: wan22
+    path: split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+    dest: text_encoders
+    size: 6735906897
+    sha256: c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68
+  wan22_ti2v_5b_fp16:
+    source: wan22
+    path: split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
+    dest: diffusion_models
+    size: 9999658848
+    sha256: 456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e
+  wan22_vae:
+    source: wan22
+    path: split_files/vae/wan2.2_vae.safetensors
+    dest: vae
+    size: 1409400960
+    sha256: e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156
+  wan22_i2v_high_14b_fp8:
+    source: wan22
+    path: split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+    dest: diffusion_models
+    size: 14294742832
+    sha256: 6122e79d55e0f235698d11d657f3b196c5273c830da00b2b013c5a048d5e6a42
+  wan22_i2v_low_14b_fp8:
+    source: wan22
+    path: split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+    dest: diffusion_models
+    size: 14294742832
+    sha256: 5471a457b6ac404202a5fbe6c11595a3d5641fc766b00f38763f72303fffc21e
+  wan22_i2v_lightx2v_high:
+    source: wan22
+    path: split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+    dest: loras
+    size: 1226977424
+    sha256: d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e
+  wan22_i2v_lightx2v_low:
+    source: wan22
+    path: split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+    dest: loras
+    size: 1226977424
+    sha256: 024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9
+  wan21_vae:
+    source: wan22
+    path: split_files/vae/wan_2.1_vae.safetensors
+    dest: vae
+    size: 253815318
+    sha256: 2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b
+
+models:
+  z-image-turbo:
+    name: Z-Image Turbo
+    kind: image
+    version: "1.0 (Comfy-Org repackage)"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/Tongyi-MAI/Z-Image-Turbo
+    description: >-
+      6B-parameter distilled text-to-image model from Tongyi-MAI. Strong photorealism and
+      bilingual text rendering in 8 steps. Default image model.
+    quantization: bf16 diffusion model, fp8 text encoder
+    files: [z_image_turbo_bf16, qwen_3_4b_fp8_mixed, flux_ae_vae]
+    tasks: [text_to_image, image_to_image]
+    templates:
+      text_to_image: z_image_t2i
+      image_to_image: z_image_i2i
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 4, max: 20, default: 8 }
+      cfg: { type: float, min: 1.0, max: 3.0, default: 1.0, step: 0.1 }
+      width: { type: int, min: 512, max: 2048, default: 1024, multiple_of: 16 }
+      height: { type: int, min: 512, max: 2048, default: 1024, multiple_of: 16 }
+      batch_size: { type: int, min: 1, max: 4, default: 1, tasks: [text_to_image] }
+      denoise: { type: float, min: 0.05, max: 1.0, default: 0.6, step: 0.05, tasks: [image_to_image] }
+    presets:
+      draft: { steps: 6, width: 768, height: 768 }
+      balanced: { steps: 8, width: 1024, height: 1024 }
+      high: { steps: 10, width: 1280, height: 1280 }
+      ultra: { steps: 12, width: 1536, height: 1536 }
+
+  wan2.2-ti2v-5b:
+    name: Wan 2.2 TI2V 5B
+    kind: video
+    version: "2.2 (Comfy-Org repackage)"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B
+    description: >-
+      Fast 5B text+image-to-video model with a high-compression VAE. Native 1280x704 at 24 fps.
+      The quick option for trying motion prompts.
+    quantization: fp16 diffusion model, fp8 text encoder
+    files: [wan22_ti2v_5b_fp16, umt5_xxl_fp8, wan22_vae]
+    tasks: [image_to_video, text_to_video]
+    templates:
+      image_to_video: wan22_ti2v_5b_i2v
+      text_to_video: wan22_ti2v_5b_t2v
+    supports_negative_prompt: true
+    params:
+      steps: { type: int, min: 10, max: 50, default: 20 }
+      cfg: { type: float, min: 1.0, max: 10.0, default: 5.0, step: 0.5 }
+      width: { type: int, min: 480, max: 1280, default: 1280, multiple_of: 32 }
+      height: { type: int, min: 480, max: 1280, default: 704, multiple_of: 32 }
+      frames: { type: int, min: 25, max: 121, default: 73, frames_rule: "4n+1" }
+      fps: { type: int, min: 24, max: 24, default: 24 }
+    presets:
+      draft: { steps: 12, width: 832, height: 480, frames: 49 }
+      balanced: { steps: 20, width: 1280, height: 704, frames: 73 }
+      high: { steps: 30, width: 1280, height: 704, frames: 121 }
+
+  wan2.2-i2v-14b:
+    name: Wan 2.2 I2V 14B (FP8, 4-step)
+    kind: video
+    version: "2.2 (Comfy-Org repackage) + lightx2v 4-step LoRA v1"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B
+    description: >-
+      Highest-quality image-to-video option. Two 14B experts (high-noise and low-noise) in FP8,
+      accelerated with the lightx2v 4-step distillation LoRAs. Best motion and identity
+      preservation; slower and heavier than the 5B model.
+    quantization: fp8_scaled diffusion experts, fp8 text encoder
+    files: [wan22_i2v_high_14b_fp8, wan22_i2v_low_14b_fp8, wan22_i2v_lightx2v_high, wan22_i2v_lightx2v_low, umt5_xxl_fp8, wan21_vae]
+    tasks: [image_to_video]
+    templates:
+      image_to_video: wan22_i2v_14b
+    supports_negative_prompt: true
+    params:
+      steps: { type: int, min: 4, max: 8, default: 4, step: 2 }
+      width: { type: int, min: 352, max: 1280, default: 832, multiple_of: 16 }
+      height: { type: int, min: 352, max: 1280, default: 480, multiple_of: 16 }
+      frames: { type: int, min: 33, max: 81, default: 81, frames_rule: "4n+1" }
+      fps: { type: int, min: 16, max: 16, default: 16 }
+    presets:
+      draft: { width: 640, height: 368, frames: 49 }
+      balanced: { width: 832, height: 480, frames: 81 }
+      high: { width: 1024, height: 576, frames: 81 }
+
+defaults:
+  image: z-image-turbo
+  video: wan2.2-i2v-14b
+  video_fast: wan2.2-ti2v-5b

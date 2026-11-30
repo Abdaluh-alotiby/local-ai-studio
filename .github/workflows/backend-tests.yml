@@ -1,0 +1,54 @@
+name: Backend tests
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: &backend-paths
+      - backend/**
+      - models/**
+      - workflows/**
+      - scripts/**
+      - .github/workflows/backend-tests.yml
+  pull_request:
+    paths: *backend-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-tests-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: pytest + ruff (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The server ships for Windows; Linux keeps the code portable (and runs the POSIX file-lock branch).
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install (locked)
+        run: uv sync --frozen
+
+      - name: Ruff
+        run: uv run ruff check studio tests
+
+      - name: Pytest
+        env:
+          PYTHONUTF8: '1'
+        run: uv run python -m pytest -q

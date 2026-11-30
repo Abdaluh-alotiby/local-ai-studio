@@ -1,0 +1,147 @@
+"""Typed loader for ``models/registry.yaml``.
+
+The registry is the single allow-list of downloadable/loadable models. Clients refer to models
+only by registry ID; they can never supply repository URLs or file paths.
+"""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel, Field, model_validator
+
+from studio.config import get_settings
+
+Task = Literal["text_to_image", "image_to_image", "image_to_video", "text_to_video"]
+ALLOWED_DESTS = {"diffusion_models", "text_encoders", "vae", "loras", "upscale_models", "checkpoints"}
+_SHA = re.compile(r"^[0-9a-f]{64}$")
+_REV = re.compile(r"^[0-9a-f]{40}$")
+
+
+class Source(BaseModel):
+    repo: str
+    revision: str
+
+    @model_validator(mode="after")
+    def _check(self) -> Source:
+        if not _REV.match(self.revision):
+            raise ValueError(f"revision for {self.repo} must be a pinned 40-char commit sha")
+        if not re.match(r"^[\w.-]+/[\w.-]+$", self.repo):
+            raise ValueError(f"invalid repo id {self.repo!r}")
+        return self
+
+
+class ModelFile(BaseModel):
+    id: str = ""
+    source: str
+    path: str
+    dest: str
+    size: int
+    sha256: str
+
+    @property
+    def filename(self) -> str:
+        return Path(self.path).name
+
+    @model_validator(mode="after")
+    def _check(self) -> ModelFile:
+        if not self.path.endswith(".safetensors"):
+            raise ValueError(f"{self.path}: only .safetensors files are allowed")
+        if self.dest not in ALLOWED_DESTS:
+            raise ValueError(f"{self.path}: dest {self.dest!r} not allowed")
+        if not _SHA.match(self.sha256):
+            raise ValueError(f"{self.path}: sha256 must be 64 lowercase hex chars")
+        if ".." in self.path or self.path.startswith("/"):
+            raise ValueError(f"{self.path}: path traversal")
+        return self
+
+
+class ParamSpec(BaseModel):
+    type: Literal["int", "float", "seed"]
+    min: float | None = None
+    max: float | None = None
+    default: float | None = None
+    step: float | None = None
+    multiple_of: int | None = None
+    frames_rule: str | None = None
+    tasks: list[Task] | None = None
+
+
+class ModelSpec(BaseModel):
+    id: str = ""
+    name: str
+    kind: Literal["image", "video"]
+    version: str
+    provider: Literal["comfyui"]
+    license: str
+    license_url: str
+    description: str
+    quantization: str
+    files: list[str]
+    tasks: list[Task]
+    templates: dict[str, str]
+    supports_negative_prompt: bool = False
+    params: dict[str, ParamSpec] = Field(default_factory=dict)
+    presets: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+    def params_for(self, task: str) -> dict[str, ParamSpec]:
+        return {k: v for k, v in self.params.items() if v.tasks is None or task in v.tasks}
+
+
+class Registry(BaseModel):
+    version: int
+    sources: dict[str, Source]
+    files: dict[str, ModelFile]
+    models: dict[str, ModelSpec]
+    defaults: dict[str, str]
+
+    @model_validator(mode="after")
+    def _link(self) -> Registry:
+        for fid, f in self.files.items():
+            f.id = fid
+            if f.source not in self.sources:
+                raise ValueError(f"file {fid}: unknown source {f.source}")
+        for mid, m in self.models.items():
+            m.id = mid
+            for fid in m.files:
+                if fid not in self.files:
+                    raise ValueError(f"model {mid}: unknown file {fid}")
+            for task in m.tasks:
+                if task not in m.templates:
+                    raise ValueError(f"model {mid}: task {task} has no workflow template")
+        for key, mid in self.defaults.items():
+            if mid not in self.models:
+                raise ValueError(f"default {key}: unknown model {mid}")
+        return self
+
+    def model(self, model_id: str) -> ModelSpec:
+        try:
+            return self.models[model_id]
+        except KeyError:
+            raise KeyError(f"unknown model {model_id!r}") from None
+
+    def files_for(self, model_id: str) -> list[ModelFile]:
+        return [self.files[f] for f in self.model(model_id).files]
+
+    def url_for(self, f: ModelFile) -> str:
+        s = self.sources[f.source]
+        return f"https://huggingface.co/{s.repo}/resolve/{s.revision}/{f.path}"
+
+    def local_path(self, f: ModelFile, models_root: Path | None = None) -> Path:
+        root = models_root or get_settings().models_path
+        return root / f.dest / f.filename
+
+
+def load_registry(path: Path) -> Registry:
+    with path.open("r", encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    return Registry.model_validate(data)
+
+
+@lru_cache
+def get_registry() -> Registry:
+    return load_registry(get_settings().registry_path)

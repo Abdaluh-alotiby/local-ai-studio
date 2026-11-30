@@ -1,0 +1,247 @@
+"""Persistent, database-backed GPU job queue.
+
+Jobs survive restarts. One GPU job runs at a time (the worker claims the next one only after
+the current one finishes). Every state change is written to ``job_events`` so clients can
+resume from a sequence number after a reconnect.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from studio.db import Job, JobEvent, Media, get_setting, now
+from studio.inference.templates import ParamError, fit_to_input_aspect, resolve_params
+from studio.model_manager.registry import get_registry
+
+ACTIVE = ("preparing", "loading_model", "encoding", "generating", "decoding", "post_processing", "saving")
+TERMINAL = ("completed", "failed", "cancelled", "interrupted")
+TASKS_NEEDING_IMAGE = {"image_to_image", "image_to_video"}
+
+
+class QueueError(Exception):
+    def __init__(self, code: str, message: str, status: int = 400, details: Any = None) -> None:
+        super().__init__(message)
+        self.code, self.status, self.details = code, status, details
+
+
+def emit(sess: Session, channel: str, type_: str, job_id: str | None = None, **data: Any) -> JobEvent:
+    ev = JobEvent(channel=channel, type=type_, job_id=job_id, data=data)
+    sess.add(ev)
+    sess.flush()
+    return ev
+
+
+def job_dict(job: Job, position: int | None = None) -> dict[str, Any]:
+    return {
+        "id": job.id,
+        "task": job.task,
+        "model_id": job.model_id,
+        "preset": job.preset,
+        "params": job.params,
+        "input_media_ids": job.input_media_ids,
+        "template": job.template,
+        "status": job.status,
+        "stage": job.stage,
+        "priority": job.priority,
+        "progress": job.progress,
+        "step": job.step,
+        "total_steps": job.total_steps,
+        "sampler_index": job.sampler_index,
+        "sampler_count": job.sampler_count,
+        "queue_position": position,
+        "attempts": job.attempts,
+        "error": {"code": job.error_code, "message": job.error_message} if job.error_code else None,
+        "result_media_ids": job.result_media_ids,
+        "timings": job.timings,
+        "retry_of": job.retry_of,
+        "created_at": job.created_at.isoformat(),
+        "started_at": job.started_at.isoformat() if job.started_at else None,
+        "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+    }
+
+
+def queue_position(sess: Session, job: Job) -> int | None:
+    if job.status != "queued":
+        return None
+    ahead = sess.scalar(
+        select(func.count()).select_from(Job).where(
+            Job.status == "queued",
+            (Job.priority > job.priority) | ((Job.priority == job.priority) & (Job.created_at < job.created_at)),
+        )
+    )
+    running = sess.scalar(select(func.count()).select_from(Job).where(Job.status.in_(ACTIVE)))
+    return int(ahead or 0) + int(running or 0) + 1
+
+
+def enqueue(
+    sess: Session,
+    *,
+    device_id: str | None,
+    task: str,
+    model_id: str,
+    params: dict[str, Any],
+    preset: str | None = None,
+    input_media_ids: list[str] | None = None,
+    idempotency_key: str | None = None,
+    priority: int = 0,
+    retry_of: str | None = None,
+) -> tuple[Job, bool]:
+    """Validate and enqueue a job. Returns (job, created). Re-submitting the same idempotency
+    key from the same device returns the original job instead of creating a duplicate."""
+    if idempotency_key:
+        existing = sess.scalar(
+            select(Job).where(Job.device_id == device_id, Job.idempotency_key == idempotency_key)
+        )
+        if existing:
+            return existing, False
+
+    reg = get_registry()
+    try:
+        model = reg.model(model_id)
+    except KeyError:
+        raise QueueError("unknown_model", f"unknown model {model_id!r}", 404) from None
+    try:
+        resolved = resolve_params(model, task, params, preset)
+    except ParamError as e:
+        raise QueueError("invalid_parameters", "invalid generation parameters", 422, e.errors) from e
+
+    inputs = list(input_media_ids or [])
+    if task in TASKS_NEEDING_IMAGE:
+        if len(inputs) != 1:
+            raise QueueError("input_required", f"{task} needs exactly one input image", 422)
+    elif inputs:
+        raise QueueError("unexpected_input", f"{task} does not take input media", 422)
+    for mid in inputs:
+        m = sess.get(Media, mid)
+        if not m or m.deleted_at or m.kind != "image":
+            raise QueueError("invalid_input", f"input media {mid} not found or not an image", 422)
+        if m.width and m.height:
+            resolved = fit_to_input_aspect(model, task, params, resolved, m.width, m.height)
+
+    job = Job(
+        device_id=device_id, idempotency_key=idempotency_key, task=task, model_id=model_id, preset=preset,
+        params=resolved, input_media_ids=inputs, template=model.templates[task], priority=priority,
+        retry_of=retry_of,
+    )
+    sess.add(job)
+    try:
+        sess.flush()
+    except IntegrityError:
+        sess.rollback()
+        existing = sess.scalar(
+            select(Job).where(Job.device_id == device_id, Job.idempotency_key == idempotency_key)
+        )
+        if existing:
+            return existing, False
+        raise
+    emit(sess, "jobs", "job.queued", job.id, job=job_dict(job, queue_position(sess, job)))
+    return job, True
+
+
+def claim_next(sess: Session) -> Job | None:
+    if get_setting(sess, "queue_paused", False):
+        return None
+    if sess.scalar(select(func.count()).select_from(Job).where(Job.status.in_(ACTIVE))):
+        return None  # one GPU job at a time
+    job = sess.scalar(
+        select(Job).where(Job.status == "queued").order_by(Job.priority.desc(), Job.created_at).limit(1)
+    )
+    if not job:
+        return None
+    claimed = sess.execute(
+        update(Job).where(Job.id == job.id, Job.status == "queued")
+        .values(status="preparing", stage="preparing", started_at=now(), attempts=Job.attempts + 1)
+    ).rowcount
+    if not claimed:
+        return None
+    sess.refresh(job)
+    emit(sess, "jobs", "job.started", job.id, job=job_dict(job))
+    return job
+
+
+def set_progress(sess: Session, job_id: str, **fields: Any) -> None:
+    job = sess.get(Job, job_id)
+    if not job or job.status in TERMINAL:
+        return
+    for k, v in fields.items():
+        setattr(job, k, v)
+    if "stage" in fields:
+        job.status = fields["stage"]
+    sess.flush()
+    emit(sess, "jobs", "job.progress", job_id, **{k: v for k, v in fields.items()})
+
+
+def finish(sess: Session, job_id: str, status: str, *, error_code: str | None = None,
+           error_message: str | None = None, result_media_ids: list[str] | None = None,
+           timings: dict[str, Any] | None = None) -> Job | None:
+    job = sess.get(Job, job_id)
+    if not job:
+        return None
+    job.status = status
+    job.stage = status
+    job.finished_at = now()
+    job.error_code, job.error_message = error_code, error_message
+    if result_media_ids is not None:
+        job.result_media_ids = result_media_ids
+    if timings is not None:
+        job.timings = timings
+    if status == "completed":
+        job.progress = 1.0
+    sess.flush()
+    emit(sess, "jobs", f"job.{status}", job_id, job=job_dict(job))
+    return job
+
+
+def requeue_front(sess: Session, job_id: str, reason: str) -> None:
+    """Put a job back at the head of the queue (used once after recovering from CUDA OOM)."""
+    job = sess.get(Job, job_id)
+    if not job:
+        return
+    job.status, job.stage = "queued", "queued"
+    job.progress = job.step = job.total_steps = None
+    job.priority = max(job.priority, 100)
+    sess.flush()
+    emit(sess, "jobs", "job.requeued", job_id, reason=reason, job=job_dict(job))
+
+
+def request_cancel(sess: Session, job_id: str) -> Job:
+    job = sess.get(Job, job_id)
+    if not job:
+        raise QueueError("not_found", "job not found", 404)
+    if job.status in TERMINAL:
+        raise QueueError("not_cancellable", f"job is already {job.status}", 409)
+    if job.status == "queued":
+        finish(sess, job_id, "cancelled")
+    else:
+        job.cancel_requested = True
+        sess.flush()
+        emit(sess, "jobs", "job.cancel_requested", job_id)
+    return job
+
+
+def retry(sess: Session, job_id: str, device_id: str | None) -> Job:
+    old = sess.get(Job, job_id)
+    if not old:
+        raise QueueError("not_found", "job not found", 404)
+    if old.status not in ("failed", "cancelled", "interrupted"):
+        raise QueueError("not_retryable", f"cannot retry a {old.status} job", 409)
+    params = {k: v for k, v in old.params.items() if k != "steps_split"}
+    job, _ = enqueue(
+        sess, device_id=device_id, task=old.task, model_id=old.model_id, params=params, preset=None,
+        input_media_ids=old.input_media_ids, retry_of=old.id,
+    )
+    return job
+
+
+def recover_interrupted(sess: Session) -> int:
+    """On worker start: jobs that were mid-inference cannot be resumed (ComfyUI has no checkpointed
+    resumption), so mark them interrupted; they can be retried. Queued jobs are kept."""
+    jobs = sess.scalars(select(Job).where(Job.status.in_(ACTIVE))).all()
+    for j in jobs:
+        finish(sess, j.id, "interrupted", error_code="interrupted",
+               error_message="The server restarted while this job was running. Retry to run it again.")
+    return len(jobs)

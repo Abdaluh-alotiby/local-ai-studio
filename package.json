@@ -1,0 +1,17 @@
+{
+  "name": "local-ai-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local AI image and video studio: RTX PC backend, iOS/Android/desktop clients",
+  "license": "MIT",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "gen:types": "pnpm --filter @las/types generate",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint"
+  }
+}

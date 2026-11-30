@@ -1,0 +1,1276 @@
+[
+  {
+    "case": "zimage-balanced",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "balanced",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 8,
+      "cfg": 1.0,
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1,
+      "seed": 424242,
+      "steps_split": 4
+    },
+    "cold_start": true,
+    "ok": true,
+    "error": null,
+    "total_s": 30.03,
+    "stage_s": {
+      "loading_model": 2.93,
+      "post_processing": 0.0,
+      "encoding": 16.54,
+      "generating": 8.99,
+      "decoding": 0.96,
+      "saving": 0.42
+    },
+    "sampler_steps_observed": 7,
+    "telemetry": {
+      "samples": 240,
+      "duration_s": 30.018,
+      "vram_baseline_mb": 2727,
+      "vram_peak_mb": 15927,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 30.3,
+      "temp_peak_c": 71,
+      "power_peak_w": 331.7,
+      "power_mean_w": 96.1,
+      "sys_ram_used_peak_mb": 30766,
+      "sys_ram_baseline_mb": 26987,
+      "proc_rss_peak_mb": 2481,
+      "vram_peak_delta_mb": 13200
+    },
+    "timestamp": "2026-11-29T15:23:51+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-balanced-cold.png",
+        "bytes": 1328410,
+        "width": 1024,
+        "height": 1024,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    },
+    "start_state": "unloaded",
+    "note": "first Z-Image load in this ComfyUI process (text encoder read from disk)"
+  },
+  {
+    "case": "zimage-balanced",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "balanced",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 8,
+      "cfg": 1.0,
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1,
+      "seed": 424242,
+      "steps_split": 4
+    },
+    "cold_start": true,
+    "ok": true,
+    "error": null,
+    "total_s": 7.52,
+    "stage_s": {
+      "loading_model": 0.34,
+      "post_processing": 0.0,
+      "encoding": 0.76,
+      "generating": 5.71,
+      "decoding": 0.35,
+      "saving": 0.19
+    },
+    "sampler_steps_observed": 7,
+    "telemetry": {
+      "samples": 59,
+      "duration_s": 7.509,
+      "vram_baseline_mb": 2809,
+      "vram_peak_mb": 15934,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 73.6,
+      "temp_peak_c": 67,
+      "power_peak_w": 327.3,
+      "power_mean_w": 221.3,
+      "sys_ram_used_peak_mb": 30705,
+      "sys_ram_baseline_mb": 28587,
+      "proc_rss_peak_mb": 2500,
+      "vram_peak_delta_mb": 13125
+    },
+    "timestamp": "2026-11-29T15:24:16+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-balanced-cold.png",
+        "bytes": 1328410,
+        "width": 1024,
+        "height": 1024,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    },
+    "start_state": "unloaded"
+  },
+  {
+    "case": "zimage-draft",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "draft",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 6,
+      "cfg": 1.0,
+      "width": 768,
+      "height": 768,
+      "batch_size": 1,
+      "seed": 424242,
+      "steps_split": 3
+    },
+    "cold_start": true,
+    "ok": true,
+    "error": null,
+    "total_s": 4.93,
+    "stage_s": {
+      "loading_model": 0.35,
+      "post_processing": 0.0,
+      "encoding": 0.83,
+      "generating": 3.2,
+      "decoding": 0.23,
+      "saving": 0.18
+    },
+    "sampler_steps_observed": 5,
+    "telemetry": {
+      "samples": 38,
+      "duration_s": 4.922,
+      "vram_baseline_mb": 2795,
+      "vram_peak_mb": 15860,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 55.0,
+      "temp_peak_c": 67,
+      "power_peak_w": 321.9,
+      "power_mean_w": 155.9,
+      "sys_ram_used_peak_mb": 33114,
+      "sys_ram_baseline_mb": 29876,
+      "proc_rss_peak_mb": 2487,
+      "vram_peak_delta_mb": 13065
+    },
+    "timestamp": "2026-11-29T15:24:23+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-draft-cold.png",
+        "bytes": 744043,
+        "width": 768,
+        "height": 768,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    },
+    "start_state": "unloaded"
+  },
+  {
+    "case": "zimage-high",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "high",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 10,
+      "cfg": 1.0,
+      "width": 1280,
+      "height": 1280,
+      "batch_size": 1,
+      "seed": 424242,
+      "steps_split": 5
+    },
+    "cold_start": true,
+    "ok": true,
+    "error": null,
+    "total_s": 13.3,
+    "stage_s": {
+      "loading_model": 0.36,
+      "post_processing": 0.01,
+      "encoding": 0.82,
+      "generating": 11.04,
+      "decoding": 0.5,
+      "saving": 0.45
+    },
+    "sampler_steps_observed": 10,
+    "telemetry": {
+      "samples": 105,
+      "duration_s": 13.288,
+      "vram_baseline_mb": 2809,
+      "vram_peak_mb": 15630,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 85.9,
+      "temp_peak_c": 68,
+      "power_peak_w": 320.3,
+      "power_mean_w": 261.9,
+      "sys_ram_used_peak_mb": 33876,
+      "sys_ram_baseline_mb": 30581,
+      "proc_rss_peak_mb": 3283,
+      "vram_peak_delta_mb": 12821
+    },
+    "timestamp": "2026-11-29T15:24:39+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-high-cold.png",
+        "bytes": 2039708,
+        "width": 1280,
+        "height": 1280,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    },
+    "start_state": "unloaded"
+  },
+  {
+    "case": "zimage-ultra",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "ultra",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 12,
+      "cfg": 1.0,
+      "width": 1536,
+      "height": 1536,
+      "batch_size": 1,
+      "seed": 424242,
+      "steps_split": 6
+    },
+    "cold_start": true,
+    "ok": true,
+    "error": null,
+    "total_s": 22.34,
+    "stage_s": {
+      "loading_model": 0.36,
+      "post_processing": 0.0,
+      "encoding": 0.87,
+      "generating": 19.76,
+      "decoding": 0.72,
+      "saving": 0.5
+    },
+    "sampler_steps_observed": 12,
+    "telemetry": {
+      "samples": 176,
+      "duration_s": 22.33,
+      "vram_baseline_mb": 2835,
+      "vram_peak_mb": 15405,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 89.7,
+      "temp_peak_c": 72,
+      "power_peak_w": 334.5,
+      "power_mean_w": 292.0,
+      "sys_ram_used_peak_mb": 34983,
+      "sys_ram_baseline_mb": 30614,
+      "proc_rss_peak_mb": 4444,
+      "vram_peak_delta_mb": 12570
+    },
+    "timestamp": "2026-11-29T15:25:03+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-ultra-cold.png",
+        "bytes": 3148068,
+        "width": 1536,
+        "height": 1536,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    },
+    "start_state": "unloaded"
+  },
+  {
+    "case": "zimage-i2i",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "image_to_image",
+    "preset": "balanced",
+    "template": "z_image_i2i@v1",
+    "params": {
+      "steps": 8,
+      "cfg": 1.0,
+      "width": 1024,
+      "height": 1024,
+      "denoise": 0.6,
+      "seed": 424242,
+      "steps_split": 4,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": true,
+    "ok": true,
+    "error": null,
+    "total_s": 8.06,
+    "stage_s": {
+      "loading_model": 0.31,
+      "preparing": 0.33,
+      "encoding": 1.06,
+      "post_processing": 0.0,
+      "generating": 5.67,
+      "decoding": 0.32,
+      "saving": 0.22
+    },
+    "sampler_steps_observed": 7,
+    "telemetry": {
+      "samples": 63,
+      "duration_s": 8.04,
+      "vram_baseline_mb": 2830,
+      "vram_peak_mb": 15775,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 72.6,
+      "temp_peak_c": 70,
+      "power_peak_w": 331.3,
+      "power_mean_w": 216.7,
+      "sys_ram_used_peak_mb": 32991,
+      "sys_ram_baseline_mb": 30753,
+      "proc_rss_peak_mb": 2708,
+      "vram_peak_delta_mb": 12945
+    },
+    "timestamp": "2026-11-29T15:25:14+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-i2i-cold.png",
+        "bytes": 1347246,
+        "width": 1024,
+        "height": 1024,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    },
+    "start_state": "unloaded"
+  },
+  {
+    "case": "zimage-balanced",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "balanced",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 8,
+      "cfg": 1.0,
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1,
+      "seed": 926882,
+      "steps_split": 4
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 926882,
+    "ok": true,
+    "error": null,
+    "total_s": 7.96,
+    "stage_s": {
+      "post_processing": 0.02,
+      "encoding": 0.97,
+      "generating": 6.0,
+      "decoding": 0.37,
+      "saving": 0.44
+    },
+    "sampler_steps_observed": 7,
+    "telemetry": {
+      "samples": 64,
+      "duration_s": 7.951,
+      "vram_baseline_mb": 12765,
+      "vram_peak_mb": 15843,
+      "gpu_util_peak": 100,
+      "gpu_util_mean": 79.4,
+      "temp_peak_c": 62,
+      "power_peak_w": 302.3,
+      "power_mean_w": 215.6,
+      "sys_ram_used_peak_mb": 33534,
+      "sys_ram_baseline_mb": 33129,
+      "proc_rss_peak_mb": 2918,
+      "vram_peak_delta_mb": 3078
+    },
+    "timestamp": "2026-11-29T15:26:45+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-balanced.png",
+        "bytes": 1397157,
+        "width": 1024,
+        "height": 1024,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "zimage-draft",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "draft",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 6,
+      "cfg": 1.0,
+      "width": 768,
+      "height": 768,
+      "batch_size": 1,
+      "seed": 911865,
+      "steps_split": 3
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 911865,
+    "ok": true,
+    "error": null,
+    "total_s": 2.59,
+    "stage_s": {
+      "post_processing": 0.0,
+      "generating": 2.15,
+      "decoding": 0.15,
+      "saving": 0.15
+    },
+    "sampler_steps_observed": 5,
+    "telemetry": {
+      "samples": 21,
+      "duration_s": 2.579,
+      "vram_baseline_mb": 12951,
+      "vram_peak_mb": 15619,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 87.1,
+      "temp_peak_c": 63,
+      "power_peak_w": 315.0,
+      "power_mean_w": 232.2,
+      "sys_ram_used_peak_mb": 33453,
+      "sys_ram_baseline_mb": 33490,
+      "proc_rss_peak_mb": 2902,
+      "vram_peak_delta_mb": 2668
+    },
+    "timestamp": "2026-11-29T15:26:48+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-draft.png",
+        "bytes": 759851,
+        "width": 768,
+        "height": 768,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "zimage-high",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "high",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 10,
+      "cfg": 1.0,
+      "width": 1280,
+      "height": 1280,
+      "batch_size": 1,
+      "seed": 506996,
+      "steps_split": 5
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 506996,
+    "ok": true,
+    "error": null,
+    "total_s": 11.26,
+    "stage_s": {
+      "post_processing": 0.0,
+      "generating": 10.19,
+      "decoding": 0.49,
+      "saving": 0.45
+    },
+    "sampler_steps_observed": 10,
+    "telemetry": {
+      "samples": 91,
+      "duration_s": 11.254,
+      "vram_baseline_mb": 14307,
+      "vram_peak_mb": 15472,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 91.5,
+      "temp_peak_c": 66,
+      "power_peak_w": 316.7,
+      "power_mean_w": 300.0,
+      "sys_ram_used_peak_mb": 33775,
+      "sys_ram_baseline_mb": 33276,
+      "proc_rss_peak_mb": 3540,
+      "vram_peak_delta_mb": 1165
+    },
+    "timestamp": "2026-11-29T15:26:59+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-high.png",
+        "bytes": 1959188,
+        "width": 1280,
+        "height": 1280,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "zimage-ultra",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "text_to_image",
+    "preset": "ultra",
+    "template": "z_image_t2i@v1",
+    "params": {
+      "steps": 12,
+      "cfg": 1.0,
+      "width": 1536,
+      "height": 1536,
+      "batch_size": 1,
+      "seed": 775442,
+      "steps_split": 6
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 775442,
+    "ok": true,
+    "error": null,
+    "total_s": 20.26,
+    "stage_s": {
+      "post_processing": 0.0,
+      "generating": 18.96,
+      "decoding": 0.7,
+      "saving": 0.48
+    },
+    "sampler_steps_observed": 12,
+    "telemetry": {
+      "samples": 163,
+      "duration_s": 20.256,
+      "vram_baseline_mb": 11231,
+      "vram_peak_mb": 15337,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 94.3,
+      "temp_peak_c": 71,
+      "power_peak_w": 332.4,
+      "power_mean_w": 313.5,
+      "sys_ram_used_peak_mb": 34568,
+      "sys_ram_baseline_mb": 33768,
+      "proc_rss_peak_mb": 4424,
+      "vram_peak_delta_mb": 4106
+    },
+    "timestamp": "2026-11-29T15:27:19+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-ultra.png",
+        "bytes": 2984322,
+        "width": 1536,
+        "height": 1536,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "zimage-i2i",
+    "model": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "task": "image_to_image",
+    "preset": "balanced",
+    "template": "z_image_i2i@v1",
+    "params": {
+      "steps": 8,
+      "cfg": 1.0,
+      "width": 1024,
+      "height": 1024,
+      "denoise": 0.6,
+      "seed": 1058079,
+      "steps_split": 4,
+      "input_image": "las/zimage-balanced-cold.png"
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 1058079,
+    "ok": true,
+    "error": null,
+    "total_s": 11.45,
+    "stage_s": {
+      "preparing": 0.08,
+      "encoding": 0.96,
+      "post_processing": 0.0,
+      "generating": 9.45,
+      "decoding": 0.41,
+      "saving": 0.42
+    },
+    "sampler_steps_observed": 8,
+    "telemetry": {
+      "samples": 92,
+      "duration_s": 11.441,
+      "vram_baseline_mb": 9330,
+      "vram_peak_mb": 15784,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 87.8,
+      "temp_peak_c": 69,
+      "power_peak_w": 295.7,
+      "power_mean_w": 187.5,
+      "sys_ram_used_peak_mb": 34698,
+      "sys_ram_baseline_mb": 34492,
+      "proc_rss_peak_mb": 4433,
+      "vram_peak_delta_mb": 6454
+    },
+    "timestamp": "2026-11-29T15:27:31+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/zimage-i2i.png",
+        "bytes": 1345321,
+        "width": 1024,
+        "height": 1024,
+        "mode": "RGB"
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan5b-i2v-draft",
+    "model": "wan2.2-ti2v-5b",
+    "model_version": "2.2 (Comfy-Org repackage)",
+    "quantization": "fp16 diffusion model, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "draft",
+    "template": "wan22_ti2v_5b_i2v@v1",
+    "params": {
+      "steps": 12,
+      "cfg": 5.0,
+      "width": 832,
+      "height": 480,
+      "frames": 49,
+      "fps": 24,
+      "seed": 485553,
+      "steps_split": 6,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": true,
+    "start_state": "unloaded",
+    "seed": 485553,
+    "ok": true,
+    "error": null,
+    "total_s": 42.51,
+    "stage_s": {
+      "loading_model": 1.03,
+      "preparing": 0.46,
+      "encoding": 10.45,
+      "post_processing": 0.0,
+      "generating": 24.53,
+      "decoding": 5.03,
+      "saving": 0.74
+    },
+    "sampler_steps_observed": 12,
+    "telemetry": {
+      "samples": 342,
+      "duration_s": 42.502,
+      "vram_baseline_mb": 1612,
+      "vram_peak_mb": 15548,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 51.4,
+      "temp_peak_c": 67,
+      "power_peak_w": 361.3,
+      "power_mean_w": 187.8,
+      "sys_ram_used_peak_mb": 25349,
+      "sys_ram_baseline_mb": 24254,
+      "proc_rss_peak_mb": 3647,
+      "vram_peak_delta_mb": 13936
+    },
+    "timestamp": "2026-11-29T15:53:03+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan5b-i2v-draft-cold.mp4",
+        "bytes": 654778,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 832,
+        "height": 480,
+        "frames": 49,
+        "fps": 24.0,
+        "duration_s": 2.042
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan5b-i2v-balanced",
+    "model": "wan2.2-ti2v-5b",
+    "model_version": "2.2 (Comfy-Org repackage)",
+    "quantization": "fp16 diffusion model, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "balanced",
+    "template": "wan22_ti2v_5b_i2v@v1",
+    "params": {
+      "steps": 20,
+      "cfg": 5.0,
+      "width": 1280,
+      "height": 704,
+      "frames": 73,
+      "fps": 24,
+      "seed": 1219703,
+      "steps_split": 10,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": true,
+    "start_state": "unloaded",
+    "seed": 1219703,
+    "ok": true,
+    "error": null,
+    "total_s": 132.34,
+    "stage_s": {
+      "loading_model": 0.88,
+      "preparing": 0.05,
+      "encoding": 1.25,
+      "post_processing": 0.0,
+      "generating": 111.79,
+      "decoding": 16.83,
+      "saving": 1.35
+    },
+    "sampler_steps_observed": 20,
+    "telemetry": {
+      "samples": 1061,
+      "duration_s": 132.334,
+      "vram_baseline_mb": 1684,
+      "vram_peak_mb": 14325,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 95.9,
+      "temp_peak_c": 78,
+      "power_peak_w": 361.4,
+      "power_mean_w": 334.0,
+      "sys_ram_used_peak_mb": 31604,
+      "sys_ram_baseline_mb": 24654,
+      "proc_rss_peak_mb": 8174,
+      "vram_peak_delta_mb": 12641
+    },
+    "timestamp": "2026-11-29T15:55:41+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan5b-i2v-balanced-cold.mp4",
+        "bytes": 2348196,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 704,
+        "frames": 73,
+        "fps": 24.0,
+        "duration_s": 3.042
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan5b-i2v-balanced",
+    "model": "wan2.2-ti2v-5b",
+    "model_version": "2.2 (Comfy-Org repackage)",
+    "quantization": "fp16 diffusion model, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "balanced",
+    "template": "wan22_ti2v_5b_i2v@v1",
+    "params": {
+      "steps": 20,
+      "cfg": 5.0,
+      "width": 1280,
+      "height": 704,
+      "frames": 73,
+      "fps": 24,
+      "seed": 980559,
+      "steps_split": 10,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 980559,
+    "ok": true,
+    "error": null,
+    "total_s": 129.38,
+    "stage_s": {
+      "generating": 111.4,
+      "decoding": 16.5,
+      "post_processing": 0.0,
+      "saving": 1.35
+    },
+    "sampler_steps_observed": 20,
+    "telemetry": {
+      "samples": 1040,
+      "duration_s": 129.375,
+      "vram_baseline_mb": 1669,
+      "vram_peak_mb": 13993,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 97.2,
+      "temp_peak_c": 80,
+      "power_peak_w": 359.0,
+      "power_mean_w": 339.4,
+      "sys_ram_used_peak_mb": 31291,
+      "sys_ram_baseline_mb": 30914,
+      "proc_rss_peak_mb": 8066,
+      "vram_peak_delta_mb": 12324
+    },
+    "timestamp": "2026-11-29T15:57:50+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan5b-i2v-balanced.mp4",
+        "bytes": 2223944,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 1280,
+        "height": 704,
+        "frames": 73,
+        "fps": 24.0,
+        "duration_s": 3.042
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan5b-i2v-draft",
+    "model": "wan2.2-ti2v-5b",
+    "model_version": "2.2 (Comfy-Org repackage)",
+    "quantization": "fp16 diffusion model, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "draft",
+    "template": "wan22_ti2v_5b_i2v@v1",
+    "params": {
+      "steps": 12,
+      "cfg": 5.0,
+      "width": 832,
+      "height": 480,
+      "frames": 49,
+      "fps": 24,
+      "seed": 848534,
+      "steps_split": 6,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": true,
+    "start_state": "unloaded",
+    "seed": 848534,
+    "ok": true,
+    "error": null,
+    "total_s": 23.9,
+    "stage_s": {
+      "loading_model": 0.83,
+      "preparing": 0.05,
+      "encoding": 1.18,
+      "post_processing": 0.0,
+      "generating": 15.88,
+      "decoding": 5.03,
+      "saving": 0.8
+    },
+    "sampler_steps_observed": 12,
+    "telemetry": {
+      "samples": 192,
+      "duration_s": 23.888,
+      "vram_baseline_mb": 1674,
+      "vram_peak_mb": 15872,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 86.8,
+      "temp_peak_c": 79,
+      "power_peak_w": 361.0,
+      "power_mean_w": 300.2,
+      "sys_ram_used_peak_mb": 26840,
+      "sys_ram_baseline_mb": 24569,
+      "proc_rss_peak_mb": 4215,
+      "vram_peak_delta_mb": 14198
+    },
+    "timestamp": "2026-11-29T15:58:17+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan5b-i2v-draft-cold.mp4",
+        "bytes": 1490949,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 832,
+        "height": 480,
+        "frames": 49,
+        "fps": 24.0,
+        "duration_s": 2.042
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan5b-i2v-draft",
+    "model": "wan2.2-ti2v-5b",
+    "model_version": "2.2 (Comfy-Org repackage)",
+    "quantization": "fp16 diffusion model, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "draft",
+    "template": "wan22_ti2v_5b_i2v@v1",
+    "params": {
+      "steps": 12,
+      "cfg": 5.0,
+      "width": 832,
+      "height": 480,
+      "frames": 49,
+      "fps": 24,
+      "seed": 1052802,
+      "steps_split": 6,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": false,
+    "start_state": "warm",
+    "seed": 1052802,
+    "ok": true,
+    "error": null,
+    "total_s": 21.32,
+    "stage_s": {
+      "generating": 15.44,
+      "decoding": 4.93,
+      "post_processing": 0.0,
+      "saving": 0.77
+    },
+    "sampler_steps_observed": 12,
+    "telemetry": {
+      "samples": 172,
+      "duration_s": 21.311,
+      "vram_baseline_mb": 8976,
+      "vram_peak_mb": 15865,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 92.9,
+      "temp_peak_c": 79,
+      "power_peak_w": 362.0,
+      "power_mean_w": 324.0,
+      "sys_ram_used_peak_mb": 26822,
+      "sys_ram_baseline_mb": 26773,
+      "proc_rss_peak_mb": 3301,
+      "vram_peak_delta_mb": 6889
+    },
+    "timestamp": "2026-11-29T15:58:38+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan5b-i2v-draft.mp4",
+        "bytes": 897260,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 832,
+        "height": 480,
+        "frames": 49,
+        "fps": 24.0,
+        "duration_s": 2.042
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan14b-i2v-draft",
+    "model": "wan2.2-i2v-14b",
+    "model_version": "2.2 (Comfy-Org repackage) + lightx2v 4-step LoRA v1",
+    "quantization": "fp8_scaled diffusion experts, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "draft",
+    "template": "wan22_i2v_14b@v1",
+    "params": {
+      "steps": 4,
+      "width": 640,
+      "height": 368,
+      "frames": 49,
+      "fps": 16,
+      "seed": 508555,
+      "steps_split": 2,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": true,
+    "start_state": "unloaded",
+    "seed": 508555,
+    "ok": true,
+    "error": null,
+    "total_s": 28.59,
+    "stage_s": {
+      "loading_model": 0.85,
+      "preparing": 0.32,
+      "encoding": 4.03,
+      "post_processing": 0.0,
+      "generating": 20.17,
+      "decoding": 2.27,
+      "saving": 0.75
+    },
+    "sampler_steps_observed": 4,
+    "telemetry": {
+      "samples": 229,
+      "duration_s": 28.581,
+      "vram_baseline_mb": 2480,
+      "vram_peak_mb": 15803,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 60.4,
+      "temp_peak_c": 69,
+      "power_peak_w": 325.2,
+      "power_mean_w": 197.7,
+      "sys_ram_used_peak_mb": 33979,
+      "sys_ram_baseline_mb": 25048,
+      "proc_rss_peak_mb": 9587,
+      "vram_peak_delta_mb": 13323
+    },
+    "timestamp": "2026-11-29T19:34:41+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan14b-i2v-draft-cold.mp4",
+        "bytes": 676037,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 640,
+        "height": 368,
+        "frames": 49,
+        "fps": 16.0,
+        "duration_s": 3.062
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  },
+  {
+    "case": "wan14b-i2v-balanced",
+    "model": "wan2.2-i2v-14b",
+    "model_version": "2.2 (Comfy-Org repackage) + lightx2v 4-step LoRA v1",
+    "quantization": "fp8_scaled diffusion experts, fp8 text encoder",
+    "task": "image_to_video",
+    "preset": "balanced",
+    "template": "wan22_i2v_14b@v1",
+    "params": {
+      "steps": 4,
+      "width": 832,
+      "height": 480,
+      "frames": 81,
+      "fps": 16,
+      "seed": 604642,
+      "steps_split": 2,
+      "input_image": "las/zimage-balanced.png"
+    },
+    "cold_start": true,
+    "start_state": "unloaded",
+    "seed": 604642,
+    "ok": true,
+    "error": null,
+    "total_s": 68.37,
+    "stage_s": {
+      "loading_model": 0.7,
+      "preparing": 0.05,
+      "encoding": 5.39,
+      "post_processing": 0.0,
+      "generating": 54.75,
+      "decoding": 6.17,
+      "saving": 1.16
+    },
+    "sampler_steps_observed": 4,
+    "telemetry": {
+      "samples": 540,
+      "duration_s": 68.359,
+      "vram_baseline_mb": 2483,
+      "vram_peak_mb": 13895,
+      "gpu_util_peak": 99,
+      "gpu_util_mean": 92.2,
+      "temp_peak_c": 74,
+      "power_peak_w": 322.3,
+      "power_mean_w": 288.3,
+      "sys_ram_used_peak_mb": 46282,
+      "sys_ram_baseline_mb": 24469,
+      "proc_rss_peak_mb": 18228,
+      "vram_peak_delta_mb": 11412
+    },
+    "timestamp": "2026-11-29T19:35:52+00:00",
+    "outputs": [
+      {
+        "file": "benchmarks/samples/wan14b-i2v-balanced-cold.mp4",
+        "bytes": 1602667,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 832,
+        "height": 480,
+        "frames": 81,
+        "fps": 16.0,
+        "duration_s": 5.062
+      }
+    ],
+    "environment": {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "driver": "621.14",
+      "cuda_driver": "13.5",
+      "vram_total_mb": 16303,
+      "power_limit_w": 360.0,
+      "torch": "2.14.1+cu130 13.0",
+      "os": "Windows-11-10.0.26300-SP0",
+      "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "ram_total_mb": 64791
+    }
+  }
+]

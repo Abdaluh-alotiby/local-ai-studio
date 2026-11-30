@@ -1,0 +1,18 @@
+{
+  "name": "@las/types",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API types generated from the backend's OpenAPI schema (backend/studio/api/schemas.py)",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "export-openapi": "uv run --project ../../backend python -m studio.api.export_openapi openapi.json",
+    "generate": "pnpm run export-openapi && openapi-typescript openapi.json -o src/schema.ts --default-non-nullable false",
+    "check": "openapi-typescript openapi.json -o src/schema.ts --default-non-nullable false --check",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "~6.0.3"
+  }
+}

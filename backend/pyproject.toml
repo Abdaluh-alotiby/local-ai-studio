@@ -1,0 +1,53 @@
+[project]
+name = "local-ai-studio-backend"
+version = "0.1.0"
+description = "Local AI Studio: FastAPI gateway, GPU worker, and model manager for local image and video generation."
+requires-python = ">=3.12,<3.14"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+    "httpx>=0.28",
+    "websockets>=14",
+    "python-multipart>=0.0.18",
+    "pillow>=11",
+    "psutil>=6.1",
+    "nvidia-ml-py>=12.560",
+    "pyyaml>=6.0.2",
+    "qrcode>=8.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["studio"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "gpu: requires the real GPU, ComfyUI runtime and downloaded models (run locally, never in CI)",
+]
+addopts = "-m 'not gpu' --basetemp=../data/pytest-tmp -p no:cacheprovider"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+ignore = ["S101", "S603", "S607", "B008"]

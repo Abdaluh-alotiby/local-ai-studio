@@ -1,0 +1,193 @@
+name: Build iOS (unsigned IPA)
+
+# Produces an UNSIGNED Release build for physical iPhones, packaged as LocalAIStudio.ipa.
+# An unsigned IPA cannot be installed as-is: sign it with Sideloadly or 3uTools (docs/IOS_SIDELOADING.md).
+# No Apple account, certificate or EAS is used here.
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+    paths: &ios-paths
+      - apps/mobile/**
+      - packages/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .nvmrc
+      - .github/workflows/build-ios.yml
+  pull_request:
+    paths: *ios-paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ios-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BUNDLE_ID: com.almorjy.localaistudio
+  IPA_NAME: LocalAIStudio.ipa
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Select the newest installed Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify Expo and React Native compatibility
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+        run: |
+          npx expo install --check
+          npx --yes expo-doctor
+
+      - name: Generate the native iOS project (Expo prebuild)
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Install CocoaPods dependencies
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      - name: Discover workspace and scheme
+        id: xc
+        working-directory: apps/mobile/ios
+        run: |
+          WS="$(ls -d *.xcworkspace | head -1)"
+          if [ -z "$WS" ]; then echo "::error::No .xcworkspace after prebuild"; exit 1; fi
+          NAME="${WS%.xcworkspace}"
+          xcodebuild -list -json -workspace "$WS" > "$RUNNER_TEMP/xcode-list.json"
+          SCHEME="$(python3 - "$NAME" "$RUNNER_TEMP/xcode-list.json" <<'PY'
+          import json, sys
+          name, path = sys.argv[1], sys.argv[2]
+          schemes = json.load(open(path))["workspace"]["schemes"]
+          print(name if name in schemes else next(s for s in schemes if not s.startswith("Pods")))
+          PY
+          )"
+          echo "Workspace: $WS  Scheme: $SCHEME"
+          echo "workspace=$WS" >> "$GITHUB_OUTPUT"
+          echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+
+      - name: Build Release for generic iOS device, signing disabled
+        working-directory: apps/mobile/ios
+        run: |
+          # CODE_SIGNING_ALLOWED=NO on the command line applies to every target, including the resource-bundle
+          # targets of pods, which otherwise demand a development team since Xcode 14.
+          if ! xcodebuild \
+              -workspace "${{ steps.xc.outputs.workspace }}" \
+              -scheme "${{ steps.xc.outputs.scheme }}" \
+              -configuration Release \
+              -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              -derivedDataPath "$RUNNER_TEMP/dd" \
+              ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              build > "$RUNNER_TEMP/xcodebuild.log" 2>&1; then
+            grep -E "error:|\*\* BUILD FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -50
+            tail -150 "$RUNNER_TEMP/xcodebuild.log"
+            exit 1
+          fi
+          tail -5 "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Locate the compiled .app
+        id: app
+        run: |
+          APP="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -type d | head -1)"
+          if [ -z "$APP" ]; then echo "::error::No .app in Release-iphoneos"; exit 1; fi
+          echo "path=$APP" >> "$GITHUB_OUTPUT"
+          du -sh "$APP"
+
+      - name: Validate Info.plist, architecture and bundled JavaScript
+        env:
+          APP: ${{ steps.app.outputs.path }}
+        run: |
+          PB=/usr/libexec/PlistBuddy
+          P="$APP/Info.plist"
+          plutil -lint "$P"
+          get() { "$PB" -c "Print :$1" "$P"; }
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$(get CFBundleIdentifier)" = "$BUNDLE_ID" ] || fail "bundle id is $(get CFBundleIdentifier)"
+          [ "$(get DTPlatformName)" = "iphoneos" ] || fail "not a device build: $(get DTPlatformName)"
+          for key in NSLocalNetworkUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription \
+                     NSPhotoLibraryAddUsageDescription CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do
+            v="$(get "$key" 2>/dev/null)" || fail "Info.plist lacks $key"
+            echo "$key = $v"
+          done
+          if "$PB" -c "Print :NSAppTransportSecurity:NSAllowsArbitraryLoads" "$P" 2>/dev/null | grep -qi true; then
+            fail "ATS must not allow arbitrary loads"
+          fi
+          EXE="$APP/$(get CFBundleExecutable)"
+          [ -f "$EXE" ] || fail "executable missing"
+          ARCHS="$(lipo -archs "$EXE")"; echo "archs: $ARCHS"
+          echo "$ARCHS" | grep -qw arm64 || fail "executable has no arm64 slice"
+          if otool -l "$EXE" | grep -A4 LC_BUILD_VERSION | grep -q 'platform 7'; then fail "simulator binary"; fi
+          [ -s "$APP/main.jsbundle" ] || fail "main.jsbundle missing: the app would need Metro"
+          if [ -d "$APP/EXDevLauncher.bundle" ]; then fail "development client found in a Release build"; fi
+          ls "$APP" | head -50
+
+      - name: Package Payload into an unsigned IPA
+        env:
+          APP: ${{ steps.app.outputs.path }}
+        run: |
+          STAGE="$RUNNER_TEMP/ipa"
+          rm -rf "$STAGE" && mkdir -p "$STAGE/Payload" dist
+          cp -R "$APP" "$STAGE/Payload/"
+          # -y keeps framework symlinks intact; -X drops extra macOS attributes.
+          (cd "$STAGE" && zip -qryX "$GITHUB_WORKSPACE/dist/$IPA_NAME" Payload)
+
+      - name: Validate the IPA archive
+        env:
+          APP: ${{ steps.app.outputs.path }}
+        run: |
+          unzip -tq "dist/$IPA_NAME"
+          NAME="$(basename "$APP")"
+          EXE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          unzip -l "dist/$IPA_NAME" | grep -q "Payload/$NAME/Info.plist" || { echo "::error::Info.plist not in IPA"; exit 1; }
+          unzip -l "dist/$IPA_NAME" | grep -q "Payload/$NAME/main.jsbundle" || { echo "::error::JS bundle not in IPA"; exit 1; }
+          CHECK="$RUNNER_TEMP/ipa-check"; rm -rf "$CHECK"; mkdir -p "$CHECK"
+          unzip -q "dist/$IPA_NAME" -d "$CHECK"
+          cmp "$APP/$EXE_NAME" "$CHECK/Payload/$NAME/$EXE_NAME" || { echo "::error::executable differs after packaging"; exit 1; }
+          ls -l "dist/$IPA_NAME"
+
+      - name: SHA-256 checksum
+        working-directory: dist
+        run: shasum -a 256 "$IPA_NAME" | tee "$IPA_NAME.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: |
+            dist/LocalAIStudio.ipa
+            dist/LocalAIStudio.ipa.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload xcodebuild log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore

@@ -1,0 +1,276 @@
+{
+ "model": {
+  "id": "z-image-turbo",
+  "name": "Z-Image Turbo",
+  "kind": "image",
+  "version": "1.0 (Comfy-Org repackage)",
+  "provider": "comfyui",
+  "license": "Apache-2.0",
+  "license_url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+  "description": "6B-parameter distilled text-to-image model from Tongyi-MAI. Strong photorealism and bilingual text rendering in 8 steps. Default image model.",
+  "quantization": "bf16 diffusion model, fp8 text encoder",
+  "tasks": [
+   "text_to_image",
+   "image_to_image"
+  ],
+  "installed": true,
+  "resident": false,
+  "is_default": true,
+  "registry_defaults": [
+   "image"
+  ],
+  "download_bytes": 18277164839,
+  "missing_bytes": 0,
+  "download": null,
+  "files": null,
+  "capabilities": {
+   "model_id": "z-image-turbo",
+   "kind": "image",
+   "tasks": {
+    "text_to_image": {
+     "params": {
+      "steps": {
+       "type": "int",
+       "min": 4.0,
+       "max": 20.0,
+       "default": 8.0,
+       "step": null,
+       "multiple_of": null,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "cfg": {
+       "type": "float",
+       "min": 1.0,
+       "max": 3.0,
+       "default": 1.0,
+       "step": 0.1,
+       "multiple_of": null,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "width": {
+       "type": "int",
+       "min": 512.0,
+       "max": 2048.0,
+       "default": 1024.0,
+       "step": null,
+       "multiple_of": 16,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "height": {
+       "type": "int",
+       "min": 512.0,
+       "max": 2048.0,
+       "default": 1024.0,
+       "step": null,
+       "multiple_of": 16,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "batch_size": {
+       "type": "int",
+       "min": 1.0,
+       "max": 4.0,
+       "default": 1.0,
+       "step": null,
+       "multiple_of": null,
+       "frames_rule": null,
+       "tasks": [
+        "text_to_image"
+       ]
+      }
+     },
+     "needs_input_image": false
+    },
+    "image_to_image": {
+     "params": {
+      "steps": {
+       "type": "int",
+       "min": 4.0,
+       "max": 20.0,
+       "default": 8.0,
+       "step": null,
+       "multiple_of": null,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "cfg": {
+       "type": "float",
+       "min": 1.0,
+       "max": 3.0,
+       "default": 1.0,
+       "step": 0.1,
+       "multiple_of": null,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "width": {
+       "type": "int",
+       "min": 512.0,
+       "max": 2048.0,
+       "default": 1024.0,
+       "step": null,
+       "multiple_of": 16,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "height": {
+       "type": "int",
+       "min": 512.0,
+       "max": 2048.0,
+       "default": 1024.0,
+       "step": null,
+       "multiple_of": 16,
+       "frames_rule": null,
+       "tasks": null
+      },
+      "denoise": {
+       "type": "float",
+       "min": 0.05,
+       "max": 1.0,
+       "default": 0.6,
+       "step": 0.05,
+       "multiple_of": null,
+       "frames_rule": null,
+       "tasks": [
+        "image_to_image"
+       ]
+      }
+     },
+     "needs_input_image": true
+    }
+   },
+   "supports_negative_prompt": false,
+   "presets": {
+    "draft": {
+     "steps": 6,
+     "width": 768,
+     "height": 768
+    },
+    "balanced": {
+     "steps": 8,
+     "width": 1024,
+     "height": 1024
+    },
+    "high": {
+     "steps": 10,
+     "width": 1280,
+     "height": 1280
+    },
+    "ultra": {
+     "steps": 12,
+     "width": 1536,
+     "height": 1536
+    }
+   },
+   "features": {
+    "seed": true,
+    "batch": true,
+    "lora": false,
+    "controlnet": false,
+    "camera_control": null,
+    "audio": false,
+    "first_last_frame": false
+   }
+  }
+ },
+ "media": [
+  {
+   "id": "359ada670c6e426c8c5f4b2ca9debee3",
+   "kind": "image",
+   "role": "output",
+   "mime": "image/png",
+   "bytes": 699616,
+   "width": 768,
+   "height": 768,
+   "frames": null,
+   "fps": null,
+   "duration_s": null,
+   "job_id": "7e820b9e15344d52bb5c3546246d1f7a",
+   "model_id": "z-image-turbo",
+   "prompt": "a red apple on a wooden table, studio light",
+   "title": null,
+   "favorite": false,
+   "source_media_ids": [],
+   "meta": {
+    "task": "text_to_image",
+    "model_id": "z-image-turbo",
+    "model_version": "1.0 (Comfy-Org repackage)",
+    "quantization": "bf16 diffusion model, fp8 text encoder",
+    "provider": "comfyui",
+    "template": "z_image_t2i",
+    "template_version": 1,
+    "params": {
+     "steps": 6,
+     "cfg": 1.0,
+     "width": 768,
+     "height": 768,
+     "batch_size": 1,
+     "prompt": "a red apple on a wooden table, studio light",
+     "seed": 979062,
+     "steps_split": 3
+    },
+    "model_files": {
+     "z_image_turbo_bf16.safetensors": "2407613050b809ffdff18a4ac99af83ea6b95443ecebdf80e064a79c825574a6",
+     "qwen_3_4b_fp8_mixed.safetensors": "72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15",
+     "ae.safetensors": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"
+    }
+   },
+   "created_at": "2026-11-29T20:26:39.401821+00:00",
+   "urls": {
+    "file": "/api/v1/media/359ada670c6e426c8c5f4b2ca9debee3/download",
+    "stream": "/api/v1/media/359ada670c6e426c8c5f4b2ca9debee3/stream",
+    "thumbnail": "/api/v1/media/359ada670c6e426c8c5f4b2ca9debee3/thumbnail"
+   }
+  }
+ ],
+ "job": [
+  {
+   "id": "7e820b9e15344d52bb5c3546246d1f7a",
+   "task": "text_to_image",
+   "model_id": "z-image-turbo",
+   "preset": "draft",
+   "params": {
+    "steps": 6,
+    "cfg": 1.0,
+    "width": 768,
+    "height": 768,
+    "batch_size": 1,
+    "prompt": "a red apple on a wooden table, studio light",
+    "seed": 979062,
+    "steps_split": 3
+   },
+   "input_media_ids": [],
+   "template": "z_image_t2i",
+   "status": "completed",
+   "stage": "completed",
+   "priority": 0,
+   "progress": 1.0,
+   "step": 6,
+   "total_steps": 6,
+   "sampler_index": 0,
+   "sampler_count": 1,
+   "queue_position": null,
+   "attempts": 1,
+   "error": null,
+   "result_media_ids": [
+    "359ada670c6e426c8c5f4b2ca9debee3"
+   ],
+   "timings": {
+    "loading_model": 0.43,
+    "post_processing": 0.0,
+    "encoding": 2.68,
+    "generating": 5.14,
+    "decoding": 0.48,
+    "saving": 0.38,
+    "total": 9.36
+   },
+   "retry_of": null,
+   "created_at": "2026-11-29T20:26:19.066679+00:00",
+   "started_at": "2026-11-29T20:26:29.791011+00:00",
+   "finished_at": "2026-11-29T20:26:39.402747+00:00"
+  }
+ ]
+}

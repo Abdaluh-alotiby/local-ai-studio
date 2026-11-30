@@ -1,0 +1,15 @@
+{
+  "python": "3.13",
+  "comfyui": {
+    "repo": "https://github.com/comfyanonymous/ComfyUI.git",
+    "tag": "v0.46.0"
+  },
+  "torch": {
+    "packages": ["torch==2.14.1+cu130", "torchvision==0.29.1+cu130"],
+    "index_url": "https://download.pytorch.org/whl/cu130",
+    "note": "cu130 wheels include sm_120 (Blackwell). torchaudio is not required and has no 2.14 cu130 Windows wheel."
+  },
+  "min_driver": "580.00",
+  "min_vram_mb": 12000,
+  "min_free_disk_gb": 100
+}
