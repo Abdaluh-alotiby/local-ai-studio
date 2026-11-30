@@ -95,7 +95,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Python advisories (locked backend dependencies)
         run: |
-          uv export --project backend --frozen --no-dev --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          # --no-emit-project: the backend itself is an editable install that pip-audit can't hash.
+          uv export --project backend --frozen --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit --strict -r "$RUNNER_TEMP/requirements.txt"
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2

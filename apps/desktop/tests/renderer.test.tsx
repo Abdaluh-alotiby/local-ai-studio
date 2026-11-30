@@ -53,6 +53,20 @@ describe('JobCard', () => {
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBeNull();
   });
 
+  it('a waiting job in a paused queue says so and offers Resume, without a busy bar', async () => {
+    const calls: unknown[] = [];
+    const w = window as unknown as { las: Record<string, unknown> };
+    w.las = { ...w.las, api: async (method: string) => { calls.push(method); return { ok: true, data: { paused: false } }; } };
+    act(() => useStudio.getState().set({ telemetry: { queue: { paused: true, running: 0, queued: 2 } } as never }));
+    render(<JobCard job={job({ status: 'queued', stage: 'queued', progress: null, step: null, queue_position: 1 })} />);
+    expect(screen.getByText('Queue paused')).toBeTruthy();
+    expect(screen.getByText(/Nothing starts until you resume the queue/)).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    await act(async () => { screen.getByRole('button', { name: /Resume queue/ }).click(); });
+    expect(calls).toEqual(['resumeQueue']);
+    act(() => useStudio.getState().set({ telemetry: null }));
+  });
+
   it('explains an out-of-memory failure in plain words and offers a retry', () => {
     render(<JobCard job={job({ status: 'failed', stage: 'failed', error: { code: 'out_of_memory', message: 'CUDA OOM' } as Job['error'] })} />);
     expect(screen.getByText(/The GPU ran out of memory/)).toBeTruthy();

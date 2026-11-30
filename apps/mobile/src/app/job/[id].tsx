@@ -6,13 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  canCancel, canRetry, estimateSamplingRemaining, formatDuration, isTerminal, progressView, type StepHistory,
+  canCancel, canRetry, estimateSamplingRemaining, formatDuration, isHeldByPause, isTerminal, progressView, type StepHistory,
 } from '@las/core';
 import { JOB_STAGES, type Job, type JobStatus } from '@las/types';
 
 import { AuthImage } from '@/components/AuthImage';
 import { Icon } from '@/components/Icon';
-import { isVideoTask, jobPrompt, useJobThumb } from '@/components/JobCard';
+import { isVideoTask, jobPrompt, resumeQueue, useJobThumb } from '@/components/JobCard';
 import { Banner, Button, Card, EmptyState, ProgressBar, Row, Section, Text } from '@/components/ui';
 import { errorMessage } from '@/i18n';
 import { api } from '@/lib/api';
@@ -91,6 +91,7 @@ function JobView({ job, history, warnings, now, cancelling, setCancelling }: {
   const { c, radii } = useTheme();
   const insetsBottom = useSafeAreaInsets().bottom;
   const view = progressView(job);
+  const held = isHeldByPause(job, useSession((s) => s.telemetry?.queue.paused));
   const thumb = useJobThumb(job);
   const params = job.params as Record<string, unknown>;
   const w = Number(params.width ?? 1);
@@ -149,10 +150,13 @@ function JobView({ job, history, warnings, now, cancelling, setCancelling }: {
         {view.kind !== 'done' ? (
           <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text variant="heading">{t(`job.stages.${view.stage}` as 'job.stages.queued')}</Text>
+              <Text variant="heading">{held ? t('job.paused') : t(`job.stages.${view.stage}` as 'job.stages.queued')}</Text>
               {view.kind === 'determinate' ? <Text variant="mono" tone="signal">{Math.round(view.fraction * 100)}%</Text> : null}
             </Row>
-            <ProgressBar value={view.kind === 'determinate' ? view.fraction : null} height={8} />
+            {held ? (
+              <Banner tone="warning" icon="pause" title={t('job.pausedHint')}
+                action={<Button compact icon="play" title={t('job.resume')} onPress={resumeQueue} />} />
+            ) : <ProgressBar value={view.kind === 'determinate' ? view.fraction : null} height={8} />}
             <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
               <Text variant="caption" tone="secondary">
                 {view.kind === 'determinate' && view.step !== null && view.totalSteps

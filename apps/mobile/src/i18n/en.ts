@@ -78,6 +78,7 @@ export const en = {
     remaining: 'About {{time}} of sampling left', measuring: 'Measuring speed…',
     remainingNote: 'Decoding and saving add a little after sampling.',
     elapsed: '{{time}} elapsed', position: '#{{position}} in queue',
+    paused: 'Queue paused', pausedHint: 'Nothing starts until you resume the queue.', resume: 'Resume queue',
     cancel: 'Cancel', cancelling: 'Cancelling…', cancelConfirm: 'Stop this generation?', retry: 'Try again',
     view: 'Open result', variation: 'New variation', preview: 'Live preview',
     noPreview: 'A preview appears once sampling starts.', keepAwake: 'The screen stays on while you watch.',

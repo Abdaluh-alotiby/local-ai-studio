@@ -3,7 +3,7 @@ import type { Capabilities, Job, WsEvent } from '@las/types';
 import {
   ASPECT_RATIOS, DURATION_PRESETS, RESOLUTION_PRESETS, SeqTracker, applyCameraMove, applyJobEvent, aspectOf,
   canCancel, canRetry, decodeBase64Url, emptyHistory, estimateSamplingRemaining, formatBytes, formatDuration,
-  framesForDuration, normalizePairingCode, normalizeServerUrl, parsePairingUri, progressView, recordStep,
+  framesForDuration, isHeldByPause, normalizePairingCode, normalizeServerUrl, parsePairingUri, progressView, recordStep,
   secondsForFrames, sizeForAspect, sizeForResolution,
 } from '../src';
 import wan5b from './fixtures/caps-wan2.2-ti2v-5b.json';
@@ -31,6 +31,15 @@ describe('jobs', () => {
     const v = progressView(job({ status: 'generating', stage: 'generating', progress: 0.25, step: 3, total_steps: 12 }));
     expect(v).toMatchObject({ kind: 'determinate', fraction: 0.25, step: 3, totalSteps: 12 });
     expect(progressView(job({ status: 'completed', stage: 'completed', progress: 1 })).kind).toBe('done');
+  });
+
+  it('a paused queue holds only waiting jobs', () => {
+    expect(isHeldByPause(job({ status: 'queued' }), true)).toBe(true);
+    expect(isHeldByPause(job({ status: 'queued' }), false)).toBe(false);
+    expect(isHeldByPause(job({ status: 'queued' }), undefined)).toBe(false);
+    // A job already on the GPU finishes even after a pause.
+    expect(isHeldByPause(job({ status: 'generating' }), true)).toBe(false);
+    expect(isHeldByPause(job({ status: 'completed' }), true)).toBe(false);
   });
 
   it('cancel/retry rules', () => {

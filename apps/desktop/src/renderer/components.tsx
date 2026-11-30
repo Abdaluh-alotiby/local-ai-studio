@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-import { canCancel, canRetry, estimateSamplingRemaining, formatDuration, progressView, type StepHistory } from '@las/core';
+import { canCancel, canRetry, estimateSamplingRemaining, formatDuration, isHeldByPause, progressView, type StepHistory } from '@las/core';
 import type { Job, Media } from '@las/types';
 
 import { mediaUrl, previewUrl } from '../shared/contract';
@@ -63,6 +63,9 @@ export function JobCard({ job, history, big, onOpen }: { job: Job; history?: Ste
     ? estimateSamplingRemaining(history, view.totalSteps, view.samplerIndex, view.samplerCount) : null;
   const running = view.kind !== 'done';
   const failed = job.status === 'failed' || job.status === 'interrupted';
+  // A paused queue holds waiting jobs: say so and offer Resume, instead of a busy bar that never moves.
+  const held = isHeldByPause(job, useStudio((s) => s.telemetry?.queue.paused));
+  const resume = () => void api.resumeQueue().catch((e: unknown) => toast(errorText(e), 'error'));
 
   return (
     <div className={`job${big ? ' big' : ''}${failed ? ' failed' : ''}`} data-job={job.id}>
@@ -77,17 +80,22 @@ export function JobCard({ job, history, big, onOpen }: { job: Job; history?: Ste
         ) : running && bust ? (
           <img className="preview" src={previewUrl(job.id, bust)} alt={t('create.live')} />
         ) : (
-          <div className="placeholder">{running ? <span className="spinner big" /> : <Icon name={failed ? 'alert' : 'image'} size={28} />}</div>
+          <div className="placeholder">{held ? <Icon name="pause" size={28} /> : running ? <span className="spinner big" />
+            : <Icon name={failed ? 'alert' : 'image'} size={28} />}</div>
         )}
         {running && bust && !job.result_media_ids.length ? <span className="live-badge">{t('create.live')}</span> : null}
       </div>
       <div className="job-body">
         <div className="row between">
           <strong className="truncate">{String(job.params.prompt ?? '') || job.model_id}</strong>
-          <span className={`status ${job.status}`}>{stageText(t, job)}</span>
+          <span className={`status ${held ? 'paused' : job.status}`}>{held ? t('job.paused') : stageText(t, job)}</span>
         </div>
         <div className="muted small truncate">{job.model_id}{job.preset ? ` · ${t(`create.presets.${job.preset}`, { defaultValue: job.preset })}` : ''}</div>
-        {running ? (
+        {held ? (
+          <div className="muted small paused-hint">
+            {t('job.pausedHint')}{job.queue_position ? ` · ${t('job.position', { position: job.queue_position })}` : ''}
+          </div>
+        ) : running ? (
           <>
             <Progress value={view.kind === 'determinate' ? view.fraction : null} />
             <div className="muted small">
@@ -101,6 +109,7 @@ export function JobCard({ job, history, big, onOpen }: { job: Job; history?: Ste
           </>
         ) : failed ? <div className="error small">{jobErrorText(t, job)}</div> : null}
         <div className="row">
+          {held ? <Button small variant="primary" icon="play" onClick={resume}>{t('job.resume')}</Button> : null}
           {canCancel(job) ? <Button small variant="ghost" icon="stop" onClick={() => void cancelJob(job, t)}>{t('job.cancel')}</Button> : null}
           {canRetry(job) ? (
             <Button small variant="ghost" icon="refresh" onClick={() => void api.retryJob(job.id)

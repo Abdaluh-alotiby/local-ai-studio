@@ -4,7 +4,10 @@ import { TERMINAL_STATUSES } from '@las/types';
 export const isTerminal = (s: JobStatus): boolean => (TERMINAL_STATUSES as readonly string[]).includes(s);
 export const isQueued = (s: JobStatus): boolean => s === 'queued';
 export const isRunning = (s: JobStatus): boolean => !isTerminal(s) && !isQueued(s);
-export const canCancel = (j: Pick<Job, 'status'>): boolean => !isTerminal(j.status);
+/** A waiting job that will not start until the queue is resumed: show that, not a busy bar. */
+export const isHeldByPause = (j: Pick<Job, 'status'>, queuePaused: boolean | null | undefined): boolean =>
+  !!queuePaused && isQueued(j.status);
+export const canCancel =(j: Pick<Job, 'status'>): boolean => !isTerminal(j.status);
 export const canRetry = (j: Pick<Job, 'status'>): boolean =>
   j.status === 'failed' || j.status === 'cancelled' || j.status === 'interrupted';
 

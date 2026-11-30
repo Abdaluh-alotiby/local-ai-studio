@@ -74,6 +74,7 @@ export const en = {
     step: 'Step {{step}} of {{total}}', pass: 'pass {{index}}/{{count}}', remaining: '≈ {{time}} of sampling left',
     position: '#{{position}} in queue', cancel: 'Cancel', retry: 'Try again', reuse: 'Use these settings',
     open: 'Open result', cancelConfirm: 'Stop this generation?', stop: 'Stop generation',
+    paused: 'Queue paused', pausedHint: 'Nothing starts until you resume the queue.', resume: 'Resume queue',
     errors: {
       out_of_memory: 'The GPU ran out of memory. Try a lower quality or shorter duration, or close other GPU apps.',
       gpu_stalled: 'The GPU stopped making progress, usually because another app took its memory.',
@@ -225,6 +226,7 @@ export const ar: Shape<typeof en> = {
     step: 'الخطوة {{step}} من {{total}}', pass: 'المرحلة {{index}}/{{count}}', remaining: '≈ {{time}} متبقية للمعالجة',
     position: 'رقم {{position}} في الطابور', cancel: 'إلغاء', retry: 'إعادة المحاولة', reuse: 'استخدم هذه الإعدادات',
     open: 'فتح النتيجة', cancelConfirm: 'إيقاف هذا التوليد؟', stop: 'إيقاف التوليد',
+    paused: 'الطابور متوقف مؤقتًا', pausedHint: 'لن يبدأ أي شيء حتى تستأنف الطابور.', resume: 'استئناف الطابور',
     errors: {
       out_of_memory: 'نفدت ذاكرة المعالج الرسومي. جرّب جودة أقل أو مدة أقصر، أو أغلق تطبيقات الرسوميات الأخرى.',
       gpu_stalled: 'توقف المعالج الرسومي عن التقدّم، غالبًا لأن تطبيقًا آخر أخذ ذاكرته.',

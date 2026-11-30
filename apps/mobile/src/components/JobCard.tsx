@@ -1,14 +1,23 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { estimateSamplingRemaining, formatDuration, isTerminal, progressView } from '@las/core';
+import { estimateSamplingRemaining, formatDuration, isHeldByPause, isTerminal, progressView } from '@las/core';
 import type { Job } from '@las/types';
 
 import { AuthImage } from '@/components/AuthImage';
 import { Icon } from '@/components/Icon';
-import { Card, ProgressBar, Row, Text } from '@/components/ui';
+import { Button, Card, ProgressBar, Row, Text } from '@/components/ui';
+import { errorMessage } from '@/i18n';
+import { api } from '@/lib/api';
 import { useJobs } from '@/state/jobs';
+import { useSession } from '@/state/session';
+import { toast } from '@/state/toast';
 import { useTheme } from '@/theme';
+
+/** Resume a paused queue from wherever a held job is shown. */
+export const resumeQueue = (): void => {
+  api.resumeQueue().catch((e: unknown) => toast(errorMessage(e), 'error'));
+};
 
 export const jobPrompt = (j: Job): string => String((j.params as Record<string, unknown>).prompt ?? '').trim();
 export const isVideoTask = (task: Job['task']) => task === 'image_to_video' || task === 'text_to_video';
@@ -34,7 +43,9 @@ export function JobCard({ job }: { job: Job }) {
   const thumb = useJobThumb(job);
   const view = progressView(job);
   const remaining = history ? estimateSamplingRemaining(history, job.total_steps, job.sampler_index, job.sampler_count) : null;
-  const stage = t(`job.stages.${view.stage}` as 'job.stages.queued');
+  // A paused queue holds waiting jobs: say so and offer Resume, instead of a busy bar that never moves.
+  const held = isHeldByPause(job, useSession((s) => s.telemetry?.queue.paused));
+  const stage = held ? t('job.paused') : t(`job.stages.${view.stage}` as 'job.stages.queued');
   const detail = job.status === 'queued' && job.queue_position
     ? t('job.position', { position: job.queue_position })
     : view.kind === 'determinate' && view.step !== null && view.totalSteps
@@ -47,18 +58,23 @@ export function JobCard({ job }: { job: Job }) {
         <View style={{ width: 56, height: 56, borderRadius: radii.sm, overflow: 'hidden', backgroundColor: c.surfaceRaised,
           alignItems: 'center', justifyContent: 'center' }}>
           {thumb ? <AuthImage path={thumb.path} cacheKey={thumb.key} style={{ width: 56, height: 56 }} contentFit="cover" />
-            : <Icon name={isVideoTask(job.task) ? 'video' : 'image'} size={22} color={c.textTertiary} />}
+            : <Icon name={held ? 'pause' : isVideoTask(job.task) ? 'video' : 'image'} size={22} color={c.textTertiary} />}
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text variant="label" tone={stageTone}>{stage}</Text>
+            <Text variant="label" tone={held ? 'secondary' : stageTone}>{stage}</Text>
             {done ? <Text variant="caption" tone="tertiary">
               {new Date(job.finished_at ?? job.created_at).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}</Text>
               : remaining !== null ? <Text variant="mono" tone="secondary">~{formatDuration(remaining)}</Text>
               : detail ? <Text variant="caption" tone="secondary">{detail}</Text> : null}
           </Row>
           <Text variant="body" numberOfLines={1}>{jobPrompt(job) || t(`models.tasks.${job.task}`)}</Text>
-          {done ? null : <ProgressBar value={view.kind === 'determinate' ? view.fraction : null} />}
+          {held ? (
+            <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} gap={8}>
+              <Text variant="caption" tone="secondary" style={{ flexShrink: 1 }}>{t('job.pausedHint')}</Text>
+              <Button compact icon="play" title={t('job.resume')} onPress={resumeQueue} />
+            </Row>
+          ) : done ? null : <ProgressBar value={view.kind === 'determinate' ? view.fraction : null} />}
         </View>
       </Row>
     </Card>

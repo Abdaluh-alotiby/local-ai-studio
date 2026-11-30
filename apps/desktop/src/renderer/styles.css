@@ -178,6 +178,7 @@ dl.keys kbd { margin: 0; }
 .job-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .status { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
 .status.completed { color: var(--ok); }
+.status.paused { color: var(--warn); }
 .status.failed, .status.interrupted { color: var(--danger); }
 .job.big { width: min(100%, 1100px); padding: 14px; }
 .job.big .job-media { aspect-ratio: auto; height: min(68vh, 760px); }
