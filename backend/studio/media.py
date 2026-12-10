@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 from studio.config import get_settings
 from studio.db import Media, new_id
 
+log = logging.getLogger(__name__)
 ALLOWED_UPLOAD_FORMATS = {"JPEG", "PNG", "WEBP"}
 VIDEO_UPLOAD_INPUT_OPTIONS = ["-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm"]
 THUMB_SIZE = 512
@@ -172,8 +174,17 @@ _NVENC: bool | None = None
 def has_nvenc() -> bool:
     global _NVENC
     if _NVENC is None:
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, check=False)
-        _NVENC = "h264_nvenc" in r.stdout
+        # FFmpeg can list NVENC even when it cannot open an NVIDIA device.
+        try:
+            result = subprocess.run(
+                ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=256x256",
+                 "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-"],
+                capture_output=True, check=False, timeout=15,
+            )
+            _NVENC = result.returncode == 0
+        except subprocess.TimeoutExpired:
+            log.debug("NVENC probe timed out; using CPU video encoding")
+            _NVENC = False
     return _NVENC
 
 

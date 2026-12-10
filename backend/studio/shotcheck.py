@@ -48,7 +48,7 @@ def grid(video: Path, dest: Path, width: int = 640) -> Path:
     picks = [0, n // 3, (2 * n) // 3, n - 1]
     expr = "+".join(f"eq(n\\,{i})" for i in picks)
     subprocess.run(["ffmpeg", "-y", "-hide_banner", "-v", "error", "-i", str(video), "-vf",
-                    f"select='{expr}',scale={width}:-2,tile=2x2", "-frames:v", "1", "-vsync", "vfr", str(dest)],
+                    f"select='{expr}',scale={width}:-2,tile=2x2", "-frames:v", "1", "-fps_mode", "vfr", str(dest)],
                    check=True, timeout=300)
     return dest
 

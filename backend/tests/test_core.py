@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from studio import accounts
+from studio import accounts, media
 from studio.config import Settings
 from studio.db import Job, session_scope
 from studio.inference.base import ProviderError
@@ -326,6 +326,23 @@ def test_extension_size_keeps_the_source_shape(src, want):
     assert (r["width"], r["height"]) == want
     assert abs((r["width"] / r["height"]) / (src[0] / src[1]) - 1) < 0.011
     assert (r["width_half"], r["height_half"]) == (want[0] // 2, want[1] // 2)
+
+
+@pytest.mark.parametrize("returncode", [0, 1])
+def test_nvenc_requires_a_working_encoder(monkeypatch, returncode):
+    calls = []
+
+    def encode(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, returncode)
+
+    monkeypatch.setattr(media, "_NVENC", None)
+    monkeypatch.setattr(media.subprocess, "run", encode)
+    assert media.has_nvenc() is (returncode == 0)
+    assert media.has_nvenc() is (returncode == 0)
+    assert len(calls) == 1
+    assert calls[0][calls[0].index("-c:v") + 1] == "h264_nvenc"
+    assert calls[0][calls[0].index("-frames:v") + 1] == "1"
 
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
