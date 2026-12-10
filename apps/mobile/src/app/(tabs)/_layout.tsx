@@ -26,6 +26,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="create" options={{ title: t('tabs.create'), tabBarIcon: icon('create') }} />
       <Tabs.Screen name="gallery" options={{ title: t('tabs.gallery'), tabBarIcon: icon('gallery') }} />
       <Tabs.Screen name="models" options={{ title: t('tabs.models'), tabBarIcon: icon('models') }} />
+      <Tabs.Screen name="persona" options={{ title: t('tabs.persona'), tabBarIcon: icon('person') }} />
       <Tabs.Screen name="settings" options={{ title: t('tabs.settings'), tabBarIcon: icon('settings') }} />
     </Tabs>
   );

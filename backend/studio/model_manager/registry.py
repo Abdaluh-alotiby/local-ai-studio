@@ -16,8 +16,28 @@ from pydantic import BaseModel, Field, model_validator
 
 from studio.config import get_settings
 
-Task = Literal["text_to_image", "image_to_image", "image_to_video", "text_to_video"]
-ALLOWED_DESTS = {"diffusion_models", "text_encoders", "vae", "loras", "upscale_models", "checkpoints"}
+# image_fix: a separate correction pipeline (inspect an image, then repair it), not a generation task.
+# video_extend: continue a finished video with a new clip that starts from its last frames (studio.extend).
+Task = Literal[
+    "text_to_image", "image_to_image", "image_to_video", "text_to_video", "image_fix", "video_extend",
+    "video_to_video", "try_on",
+    "extract_clothes",
+    # image_expand: outpainting, the picture extended on the sides the client picks (the original kept as it is).
+    "image_expand",
+    # Persona steps, queued only by studio.persona: look at a picture (find the face or body points, compare,
+    # read age and nudity), write a persona picture's prompt, draw the persona from its stored references.
+    "persona_look", "persona_write", "persona_write_safe", "persona_shot",
+    # Film steps, queued only by studio.film: notes on a reference picture, the storyboard, a scene's first frame.
+    "describe_image", "storyboard", "scene_keyframe",
+    # The prompt writer: a short idea (and optionally the picture to animate) in, a full prompt out (text).
+    "prompt_expand",
+    # Director 2: the shot plan (its rules live in the template), and the checks: the vision model scores a
+    # shot's frame (or 4 frames of its clip) against what was planned.
+    "shot_plan", "shot_check",
+]
+ALLOWED_DESTS = {
+    "diffusion_models", "text_encoders", "vae", "loras", "upscale_models", "latent_upscale_models", "checkpoints",
+}
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _REV = re.compile(r"^[0-9a-f]{40}$")
 
@@ -67,8 +87,17 @@ class ParamSpec(BaseModel):
     default: float | None = None
     step: float | None = None
     multiple_of: int | None = None
-    frames_rule: str | None = None
+    # Video length rule "Kn+R": Wan needs 4n+1 frames, LTX-2.x 8n+1, MiniMax H3 17n+5.
+    frames_rule: Literal["4n+1", "8n+1", "17n+5"] | None = None
     tasks: list[Task] | None = None
+
+    @property
+    def frames_step(self) -> int | None:
+        return int(self.frames_rule.split("n")[0]) if self.frames_rule else None
+
+    @property
+    def frames_offset(self) -> int:
+        return int(self.frames_rule.split("+")[1]) if self.frames_rule else 0
 
 
 class ModelSpec(BaseModel):
@@ -76,7 +105,7 @@ class ModelSpec(BaseModel):
     name: str
     kind: Literal["image", "video"]
     version: str
-    provider: Literal["comfyui"]
+    provider: Literal["comfyui", "pixelsprite"]
     license: str
     license_url: str
     description: str

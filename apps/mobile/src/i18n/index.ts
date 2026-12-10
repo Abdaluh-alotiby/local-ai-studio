@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { getLocales } from 'expo-localization';
-import { I18nManager } from 'react-native';
+import { I18nManager, Platform } from 'react-native';
 import { ApiError } from '@las/api-client';
 
 import { ar } from './ar';
@@ -33,6 +33,13 @@ export function resolveLanguage(pref: 'system' | Language): Language {
  */
 export function applyDirection(lang: Language): boolean {
   const rtl = RTL_LANGUAGES.includes(lang);
+  if (Platform.OS === 'web') {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+      document.documentElement.lang = lang;
+    }
+    return false;
+  }
   I18nManager.allowRTL(rtl);
   I18nManager.forceRTL(rtl);
   return I18nManager.isRTL !== rtl;

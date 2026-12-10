@@ -13,11 +13,38 @@ export function specsFor(caps: Capabilities, task: Task): Record<string, ParamSp
 }
 
 export function taskNeedsImage(task: Task): boolean {
-  return task === 'image_to_image' || task === 'image_to_video';
+  return task === 'image_to_image' || task === 'image_to_video' || task === 'image_fix' || task === 'try_on'
+    || task === 'extract_clothes' || task === 'image_expand';
+}
+
+/** Generation tasks the Create screen offers. image_fix is a separate repair pipeline (image detail → Fix). */
+export const GENERATION_TASKS = ['text_to_image', 'image_to_image', 'image_to_video', 'text_to_video'] as const;
+
+export function isGenerationModel(m: { tasks: readonly string[] }): boolean {
+  return m.tasks.some((t) => (GENERATION_TASKS as readonly string[]).includes(t));
+}
+
+export function isFixModel(m: { tasks: readonly string[] }): boolean {
+  return m.tasks.includes('image_fix');
+}
+
+/** Try-on is its own pipeline too: two pictures in (the person, then the clothes), one dressed picture out. */
+export function isTryOnModel(m: { tasks: readonly string[] }): boolean {
+  return m.tasks.includes('try_on');
+}
+
+/** Extract clothes: one picture of a person in, their outfit alone (a product photo on white) out. */
+export function isExtractModel(m: { tasks: readonly string[] }): boolean {
+  return m.tasks.includes('extract_clothes');
+}
+
+/** Image expand (outpainting): one picture in, the same picture with new scenery added on the chosen sides out. */
+export function isExpandModel(m: { tasks: readonly string[] }): boolean {
+  return m.tasks.includes('image_expand');
 }
 
 export function taskNeedsPrompt(task: Task): boolean {
-  return task === 'text_to_image' || task === 'text_to_video';
+  return task === 'text_to_image' || task === 'text_to_video' || task === 'video_to_video';
 }
 
 /** Default + preset values for a task, the same way the server resolves them. */
@@ -51,7 +78,8 @@ export function validateParams(caps: Capabilities, task: Task, params: Params): 
     if (spec.min !== null && spec.min !== undefined && n < spec.min) { errors[name] = 'too_small'; continue; }
     if (spec.max !== null && spec.max !== undefined && n > spec.max) { errors[name] = 'too_large'; continue; }
     if (spec.multiple_of && n % spec.multiple_of !== 0) { errors[name] = 'not_multiple'; continue; }
-    if (spec.frames_rule === '4n+1' && (n - 1) % 4 !== 0) { errors[name] = 'frames_rule'; }
+    const k = framesStep(spec);
+    if (k && (n - framesOffset(spec)) % k !== 0) { errors[name] = 'frames_rule'; }
   }
   const seed = params.seed;
   if (seed !== undefined && seed !== null && seed !== '' && seed !== -1) {
@@ -82,16 +110,31 @@ export function cleanParams(caps: Capabilities, task: Task, params: Params): Par
   return out;
 }
 
-/** Snap a number to the spec: bounds, integer, multiple, 4n+1. */
+const FRAMES_RULE = /^(\d+)n\+(\d+)$/;
+
+/** Frame-count step K from a rule 'Kn+R': 4n+1 (Wan), 8n+1 (LTX-2.x), 17n+5 (MiniMax H3); null when none. */
+export function framesStep(spec: Pick<ParamSpec, 'frames_rule'>): number | null {
+  const m = FRAMES_RULE.exec(spec.frames_rule ?? '');
+  return m ? Number(m[1]) : null;
+}
+
+/** The R in a 'Kn+R' frame rule (0 when there is no rule). */
+export function framesOffset(spec: Pick<ParamSpec, 'frames_rule'>): number {
+  const m = FRAMES_RULE.exec(spec.frames_rule ?? '');
+  return m ? Number(m[2]) : 0;
+}
+
+/** Snap a number to the spec: bounds, integer, multiple, kn+1 frame rule. */
 export function snapToSpec(spec: ParamSpec, value: number): number {
+  const k = framesStep(spec);
   let v = value;
   if (spec.min !== null && spec.min !== undefined) v = Math.max(spec.min, v);
   if (spec.max !== null && spec.max !== undefined) v = Math.min(spec.max, v);
   if (spec.type === 'int' || spec.type === 'seed') v = Math.round(v);
   // ties go down: 720 → 704 (Wan 5B native 1280x704), keeping within the pixel budget
   if (spec.multiple_of) v = Math.ceil(v / spec.multiple_of - 0.5) * spec.multiple_of;
-  if (spec.frames_rule === '4n+1') v = Math.round((v - 1) / 4) * 4 + 1;
-  if (spec.min !== null && spec.min !== undefined && v < spec.min) v += spec.multiple_of ?? (spec.frames_rule ? 4 : 1);
-  if (spec.max !== null && spec.max !== undefined && v > spec.max) v -= spec.multiple_of ?? (spec.frames_rule ? 4 : 1);
+  if (k) v = Math.round((v - framesOffset(spec)) / k) * k + framesOffset(spec);
+  if (spec.min !== null && spec.min !== undefined && v < spec.min) v += spec.multiple_of ?? k ?? 1;
+  if (spec.max !== null && spec.max !== undefined && v > spec.max) v -= spec.multiple_of ?? k ?? 1;
   return v;
 }

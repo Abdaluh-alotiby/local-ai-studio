@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { DesktopSettings } from '../../shared/contract';
 import { changeLanguage, errorText } from '../i18n';
-import { connCall, confirmDialog, las, setSettings, toast, useStudio } from '../lib';
+import { api, connCall, confirmDialog, las, setSettings, toast, useStudio } from '../lib';
 import { Banner, Button, Card, Section, Segmented, Toggle } from '../ui';
 
 export default function Settings() {
@@ -77,6 +77,14 @@ export default function Settings() {
                 <Button variant="danger" onClick={() => void confirmDialog({ title: t('settings.forget'), body: t('settings.forgetConfirm'), confirm: t('settings.forget'), danger: true })
                   .then((ok) => { if (ok) connCall({ action: 'forget' }).catch((e: unknown) => toast(errorText(e), 'error')); })}>{t('settings.forget')}</Button>
               </div>
+              {conn?.accountMode ? <Button variant="danger" onClick={() => void confirmDialog({
+                title: t('settings.deleteAccount'), body: t('settings.deleteAccountConfirm'),
+                confirm: t('settings.deleteAccount'), danger: true,
+              }).then(async (ok) => {
+                if (!ok) return;
+                try { await api.deleteAccount(); await connCall({ action: 'forget' }); }
+                catch (e) { toast(errorText(e), 'error'); }
+              })}>{t('settings.deleteAccount')}</Button> : null}
             </Card>
           </Section>
 

@@ -1,9 +1,7 @@
 """Process supervisor: ``python -m studio.supervisor [--no-qr]``.
 
-Starts the FastAPI gateway and the GPU worker as separate processes (the worker in turn owns
-the ComfyUI process), restarts either one with exponential backoff if it exits unexpectedly,
-and prints the connection addresses and a pairing QR code. ``scripts/stop.ps1`` stops it via
-the PID file.
+Starts the gateway and GPU worker in both modes. Account mode uses per-user
+databases and does not offer legacy pairing. ``scripts/stop.ps1`` stops it.
 """
 
 from __future__ import annotations
@@ -55,6 +53,15 @@ def _print_pairing(port: int, show_qr: bool) -> None:
     print("New code any time: scripts\\pair.ps1\n")
 
 
+def _process_commands(s) -> dict[str, list[str]]:
+    commands = {
+        "gateway": ["-m", "uvicorn", "studio.api.app:app", "--host", s.api_host, "--port", str(s.api_port),
+                    "--log-level", "info", "--no-access-log", "--ws", "websockets"],
+    }
+    commands["worker"] = ["-m", "studio.worker"]
+    return commands
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-qr", action="store_true")
@@ -65,11 +72,7 @@ def main() -> int:
     pid_file.parent.mkdir(parents=True, exist_ok=True)
     pid_file.write_text(json.dumps({"supervisor": os.getpid()}), "utf-8")
 
-    procs = {
-        "gateway": ["-m", "uvicorn", "studio.api.app:app", "--host", s.api_host, "--port", str(s.api_port),
-                    "--log-level", "info", "--no-access-log", "--ws", "websockets"],
-        "worker": ["-m", "studio.worker"],
-    }
+    procs = _process_commands(s)
     running: dict[str, subprocess.Popen] = {}
     backoff = {k: 1.0 for k in procs}
     stopping = False
@@ -88,14 +91,25 @@ def main() -> int:
     pid_file.write_text(json.dumps({"supervisor": os.getpid(), **{k: p.pid for k, p in running.items()}}), "utf-8")
 
     deadline = time.monotonic() + 60
+    ready = False
     while time.monotonic() < deadline and not stopping:
         try:
-            if httpx.get(f"http://127.0.0.1:{s.api_port}/api/v1/health", timeout=2).status_code == 200:
+            response = httpx.get(f"http://127.0.0.1:{s.api_port}/api/v1/health", timeout=2)
+            if response.status_code == 200 and (not s.account_mode or response.json().get("auth_mode") == "email"):
+                ready = True
                 break
         except httpx.HTTPError:
-            time.sleep(1)
-    print(f"Local AI Studio gateway listening on {s.api_host}:{s.api_port} (logs: {s.logs_path})")
-    _print_pairing(s.api_port, not args.no_qr)
+            pass
+        time.sleep(1)
+    if ready:
+        print(f"Local AI Studio gateway listening on {s.api_host}:{s.api_port} (logs: {s.logs_path})", flush=True)
+        if s.account_mode:
+            print("Free account mode enabled. Email verification requires SMTP configuration.", flush=True)
+            print("Account jobs run in isolated user databases.", flush=True)
+        else:
+            _print_pairing(s.api_port, not args.no_qr)
+    else:
+        print(f"Gateway did not become ready; check {s.logs_path / 'gateway.log'}", flush=True)
 
     while not stopping:
         time.sleep(1)

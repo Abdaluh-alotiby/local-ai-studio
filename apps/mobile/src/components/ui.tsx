@@ -1,6 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, StyleSheet, Switch, Text as RNText, TextInput, View,
+  ActivityIndicator, I18nManager, Pressable, StyleSheet, Switch, Text as RNText, TextInput, View,
   type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewProps, type ViewStyle,
 } from 'react-native';
 import Animated, {
@@ -292,6 +292,66 @@ export function Stepper({ label, value, min, max, step, onChange, format, error 
         </Row>
       </View>
       {error ? <Text variant="caption" tone="danger">{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Drag to choose one of `count` stops (index 0…count-1). Built on React Native's touch responder, so it needs
+ *  no native module (works in the current app build). Children ignore touches, so locationX is always
+ *  measured on the track itself. */
+export function Slider({ label, count, index, onChange, format, startLabel, endLabel }: {
+  label: string; count: number; index: number; onChange: (i: number) => void; format: (i: number) => string;
+  startLabel?: string; endLabel?: string;
+}) {
+  const { c } = useTheme();
+  const THUMB = 26;
+  const width = useRef(0);
+  const last = useRef(-1); // the stop last reported during this drag (refs are only touched in handlers)
+  const pick = (x: number) => {
+    const track = width.current - THUMB;
+    if (track <= 0 || count < 2) return;
+    let f = Math.min(1, Math.max(0, (x - THUMB / 2) / track));
+    if (I18nManager.isRTL) f = 1 - f;
+    const i = Math.round(f * (count - 1));
+    if (i !== last.current) { last.current = i; if (i !== index) { haptics.tap(); onChange(i); } }
+  };
+  const f = count > 1 ? Math.min(1, index / (count - 1)) : 0;
+  const step = (d: number) => onChange(Math.max(0, Math.min(count - 1, index + d)));
+  return (
+    <View style={{ gap: 6 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text variant="body" tone="secondary">{label}</Text>
+        <Text variant="mono">{format(index)}</Text>
+      </Row>
+      <View
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false} // keep the drag when the page would start scrolling
+        onResponderGrant={(e) => { last.current = index; pick(e.nativeEvent.locationX); }}
+        onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+        onLayout={(e) => { width.current = e.nativeEvent.layout.width; }}
+        accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: format(index) }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+        style={{ height: 40, justifyContent: 'center', paddingHorizontal: THUMB / 2 }}
+      >
+        <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: c.border }}>
+          <View style={{ width: `${f * 100}%`, height: 4, borderRadius: 2, backgroundColor: c.accent }} />
+        </View>
+        <View pointerEvents="none" style={{
+          position: 'absolute', start: `${f * 100}%`, width: THUMB, height: THUMB, borderRadius: THUMB / 2,
+          // the padded track starts THUMB/2 in, so the thumb's centre sits exactly on the fill's end
+          transform: [{ translateX: (I18nManager.isRTL ? 1 : -1) * f * THUMB }],
+          backgroundColor: '#fff', borderWidth: 2, borderColor: c.accent,
+          shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2,
+        }} />
+      </View>
+      {startLabel || endLabel ? (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text variant="caption" tone="tertiary">{startLabel}</Text>
+          <Text variant="caption" tone="tertiary">{endLabel}</Text>
+        </Row>
+      ) : null}
     </View>
   );
 }

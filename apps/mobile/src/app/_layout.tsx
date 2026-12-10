@@ -24,6 +24,7 @@ configureNotifications();
 export default function RootLayout() {
   const ready = useSession((s) => s.ready);
   const paired = useSession((s) => s.paired);
+  const accountMode = useSession((s) => s.accountMode);
   const hapticsOn = usePrefs((s) => s.haptics);
 
   useEffect(() => { void useSession.getState().bootstrap(); }, []);
@@ -31,9 +32,9 @@ export default function RootLayout() {
   useEffect(() => setHapticsEnabled(hapticsOn), [hapticsOn]);
   useEffect(() => {
     if (!ready || !paired) return;
-    realtime.start();
+    realtime.start(accountMode);
     return () => realtime.stop();
-  }, [ready, paired]);
+  }, [ready, paired, accountMode]);
   useEffect(() => {
     // Tapping a "ready" notification opens that job.
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
@@ -79,6 +80,13 @@ function Navigation({ paired }: { paired: boolean }) {
           <Stack.Screen name="devices" options={{ title: t('settings.devices') }} />
           <Stack.Screen name="logs" options={{ title: t('settings.logs') }} />
           <Stack.Screen name="history" options={{ title: t('settings.history') }} />
+          <Stack.Screen name="tryon" options={{ title: t('tryon.title') }} />
+          <Stack.Screen name="pixel" options={{ title: t('pixel.title') }} />
+          <Stack.Screen name="films" options={{ title: t('film.title') }} />
+          <Stack.Screen name="film/new" options={{ title: t('film.new') }} />
+          <Stack.Screen name="film/[id]" options={{ title: '' }} />
+          <Stack.Screen name="persona/new" options={{ title: t('persona.new') }} />
+          <Stack.Screen name="persona/[id]" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Protected guard={!paired}>
           <Stack.Screen name="pair" options={{ headerShown: false }} />

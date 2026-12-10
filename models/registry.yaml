@@ -16,6 +16,33 @@ sources:
   wan22:
     repo: Comfy-Org/Wan_2.2_ComfyUI_Repackaged
     revision: 5df3a4a3ed0628002308022198249dbbbd045d09
+  ltx25:
+    repo: Lightricks/LTX-2.5
+    revision: 69ecadd4932572caf956135d41cbcdbd697aa442
+  ltx23_fp8:
+    repo: Lightricks/LTX-2.3-fp8
+    revision: 1d756cd27fa11c0896c4dfee093cd1bf36c7f7a1
+  ltx23_encoder:
+    repo: Comfy-Org/ltx-2
+    revision: fff639871e076110fc09c4cc43353c82a1b15ef1
+  minimax_h3:
+    repo: Comfy-Org/MiniMax-H3
+    revision: 4b53a35191437de05370da548e59aeabe2a5a09a
+  minimax_h3_turbo:
+    repo: lightx2v/Minimax-h3-Turbo
+    revision: ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e
+  qwen_image_21:
+    repo: Comfy-Org/Qwen-Image-2.1
+    revision: aacf31a6d48e707f352ecba714cee0680da3479b
+  ming_image:
+    repo: Comfy-Org/Ming-Image
+    revision: a9c56d4ca8f91013ed55b698fa43197856769a39
+  minimax_h3_image:
+    repo: Comfy-Org/MiniMax-H3-Image
+    revision: a70325ac34ca5c0c83df578bb5e02237460c1d8d
+  qwen3vl_heretic:  # Qwen3-VL 8B Instruct with refusals removed (Heretic 1.3.0), for the prompt writer
+    repo: DreamFast/Qwen3-VL-8B-Heretic-1.3.0
+    revision: 28dc0129b4c7c16304bc2ed3697c9437ae8ac2f3
 
 files:
   z_image_turbo_bf16:
@@ -84,6 +111,143 @@ files:
     dest: vae
     size: 253815318
     sha256: 2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b
+
+  ltx23_distilled_fp8:
+    source: ltx23_fp8
+    path: ltx-2.3-22b-distilled-fp8.safetensors
+    dest: checkpoints
+    size: 29531884062
+    sha256: d9646b6f2d5c42d337b23671634c43bfeece6989644f51b4a3aa088465ccd3b2
+
+  ltx23_gemma3_fp4:
+    source: ltx23_encoder
+    path: split_files/text_encoders/gemma_3_12B_it_fp4_mixed.safetensors
+    dest: text_encoders
+    size: 9447702218
+    sha256: aaca463d11e6d8d2a4bdb0d6299214c15ef78a3f73e0ef8113d5a9d0219b3f6d
+
+  ltx25_dev_22b_int8:
+    source: ltx25
+    path: diffusion_models/ltx-2.5-22b-dev-transformer-comfy-int8-convrot.safetensors
+    dest: diffusion_models
+    size: 21504034224
+    sha256: 2edbdb4465cd6c3b532cd67a31ddb38a63e97dcad20be3729675e2a4e8caf92b
+  ltx25_distilled_lora:
+    source: ltx25
+    path: loras/ltx-2.5-22b-distilled-lora-450-bf16.safetensors
+    dest: loras
+    size: 8899889568
+    sha256: 86370bbf79a9eb4edaa158907e2b48a5188fe4c5dc8ce30c7eb8f2f131a9bbf5
+  ltx25_gemma4_12b_int8:
+    source: ltx25
+    path: text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+    dest: text_encoders
+    size: 15372969374
+    sha256: 6ce688a0aa98a5fa36a9f1e6c3f42152a498cc2b53ee8c15674c64244f91487f
+  ltx25_video_vae:
+    source: ltx25
+    path: vae/ltx-2.5-video-vae-bf16.safetensors
+    dest: vae
+    size: 1472223346
+    sha256: 847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3
+  ltx25_audio_vae:
+    source: ltx25
+    path: vae/ltx-2.5-audio-vae-bf16.safetensors
+    dest: vae
+    size: 364866540
+    sha256: c52733d37f6a7fb7949c3dc0fb468c6cb2169e4d836983a73babb9f0d54837a5
+  ltx25_spatial_upscaler_x2:
+    source: ltx25
+    path: latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+    dest: latent_upscale_models
+    size: 995778752
+    sha256: eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8
+
+  h3_fl2va_int8:
+    source: minimax_h3
+    path: diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors
+    dest: diffusion_models
+    size: 20970379616
+    sha256: e889202c41dafb67b10d67b97f0d8541508036a6090af23425a5c2615d03c47a
+  h3_qwen3vl_32b_nvfp4:
+    source: minimax_h3
+    path: text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+    dest: text_encoders
+    size: 15687142551
+    sha256: 35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6
+  h3_video_vae_int8:
+    source: minimax_h3
+    path: vae/minimax_h3_video_vae_int8_convrot.safetensors
+    dest: vae
+    size: 2811065184
+    sha256: 52a2c8c73583c86e4f41cdcce3a6ad0ea562987bc0bf3d60a0cef5f5c8e60c0e
+  h3_audio_vae:
+    source: minimax_h3
+    path: vae/minimax_h3_audio_vae_fp32.safetensors
+    dest: vae
+    size: 605254808
+    sha256: 8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48
+  h3_turbo_lora:
+    source: minimax_h3_turbo
+    path: minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors
+    dest: loras
+    size: 1956193000
+    sha256: 2339acdf19bfe123f46b971ea35d367a84adb85de43627e1eceafa5a5b2b111e
+
+  qwen21_int8:
+    source: qwen_image_21
+    path: diffusion_models/qwen_image_2.1_int8_convrot.safetensors
+    dest: diffusion_models
+    size: 7256783064
+    sha256: cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d
+  qwen3vl_8b_int8:
+    source: qwen_image_21
+    path: text_encoders/qwen3vl_8b_int8_convrot.safetensors
+    dest: text_encoders
+    size: 9350798360
+    sha256: 8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f
+  qwen21_vae:
+    source: qwen_image_21
+    path: vae/qwen_image_2.1_vae_bf16.safetensors
+    dest: vae
+    size: 675509688
+    sha256: bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9
+  ming02_int8:
+    source: ming_image
+    path: diffusion_models/ming_image_0.2_design_int8_convrot.safetensors
+    dest: diffusion_models
+    size: 6175239953
+    sha256: 40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1
+  ming02_ling_mini_int8:
+    source: ming_image
+    path: text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors
+    dest: text_encoders
+    size: 19507670525
+    sha256: ea4403f8b20a46585273e277ea3ce505e0b96469e0b6ff3e9884654691fd9310
+  ming_vae:
+    source: ming_image
+    path: vae/ming_image_vae_bf16.safetensors
+    dest: vae
+    size: 253816696
+    sha256: 7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a
+  h3_image_int8:
+    source: minimax_h3_image
+    path: diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors
+    dest: diffusion_models
+    size: 20979314802
+    sha256: 83eb140f1ff95c068f8a6886e6d3f3d0d4ab2e07bb2fe6d2ef992a51146ee622
+  h3_image_vae:
+    source: minimax_h3_image
+    path: vae/minimax_h3_image_vae_fp16.safetensors
+    dest: vae
+    size: 1168505312
+    sha256: d80e9c2e5cfc9844869961ff5a58c9a9e52182df6bfb30b26018dd7f348721af
+  qwen3vl_8b_heretic_fp8:
+    source: qwen3vl_heretic
+    path: comfyui/qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors
+    dest: text_encoders
+    size: 10017064632
+    sha256: 7f8ec20de729e2d99f3a04852d4c4499c1677cda167f5ea63d21b0882a5c32b5
 
 models:
   z-image-turbo:
@@ -173,7 +337,461 @@ models:
       balanced: { width: 832, height: 480, frames: 81 }
       high: { width: 1024, height: 576, frames: 81 }
 
+  ltx-2.3:
+    name: LTX-2.3 Distilled
+    kind: video
+    version: "2.3 22B distilled FP8 (Lightricks)"
+    provider: comfyui
+    license: LTX-2 Community License
+    license_url: https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2
+    description: >-
+      Lightricks' distilled video model with audio. Generates clips from text or an image and can
+      use an existing clip as a guide for edits that retain its original soundtrack.
+    quantization: FP8 checkpoint and mixed FP4 Gemma 3 text encoder
+    files: [ltx23_distilled_fp8, ltx23_gemma3_fp4]
+    tasks: [text_to_video, image_to_video, video_to_video]
+    templates:
+      text_to_video: ltx23_t2v
+      image_to_video: ltx23_i2v
+      video_to_video: ltx23_v2v
+    supports_negative_prompt: false
+    params:
+      width: { type: int, min: 384, max: 1280, default: 768, multiple_of: 32 }
+      height: { type: int, min: 384, max: 1280, default: 448, multiple_of: 32 }
+      frames: { type: int, min: 49, max: 241, default: 73, frames_rule: "8n+1" }
+      fps: { type: int, min: 24, max: 24, default: 24 }
+      strength: { type: float, min: 0.2, max: 0.85, default: 0.6, step: 0.05, tasks: [video_to_video] }
+    presets:
+      draft: { width: 640, height: 384, frames: 49 }
+      balanced: { width: 768, height: 448, frames: 73 }
+
+  ltx-2.5:
+    name: LTX-2.5 (fast)
+    kind: video
+    version: "2.5 dev int8 + distilled LoRA (Lightricks)"
+    provider: comfyui
+    license: LTX-2.x Community License
+    license_url: https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x
+    description: >-
+      Lightricks' 22B audio+video model. Makes the video and a matching soundtrack together. Samples
+      at half size, doubles with a latent upscaler, then refines: 8 + 3 distilled steps. Quicker
+      sibling of LTX-2.5 Best quality, using the same files.
+    quantization: int8 (ConvRot) transformer and Gemma 4 text encoder, bf16 VAEs, LoRA and upscaler
+    files: [ltx25_dev_22b_int8, ltx25_distilled_lora, ltx25_gemma4_12b_int8, ltx25_video_vae, ltx25_audio_vae, ltx25_spatial_upscaler_x2]
+    tasks: [text_to_video, image_to_video, video_extend, video_to_video]
+    templates:
+      text_to_video: ltx25_t2v
+      image_to_video: ltx25_i2v
+      video_extend: ltx25_extend
+      video_to_video: ltx25_v2v
+    supports_negative_prompt: false
+    params:
+      width: { type: int, min: 384, max: 1920, default: 1280, multiple_of: 64 }
+      height: { type: int, min: 384, max: 1920, default: 704, multiple_of: 64 }
+      frames: { type: int, min: 49, max: 241, default: 121, frames_rule: "8n+1" }
+      fps: { type: int, min: 24, max: 24, default: 24 }
+      strength: { type: float, min: 0.2, max: 0.85, default: 0.6, step: 0.05, tasks: [video_to_video] }
+    presets:
+      draft: { width: 768, height: 448, frames: 73 }
+      balanced: { width: 1280, height: 704, frames: 121 }
+      high: { width: 1536, height: 832, frames: 121 }
+
+  ltx-2.5-hq:
+    name: LTX-2.5 Best quality
+    kind: video
+    version: "2.5 dev int8 + distilled LoRA refine (Lightricks)"
+    provider: comfyui
+    license: LTX-2.x Community License
+    license_url: https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x
+    description: >-
+      Highest-quality LTX-2.5 path, with sound. The base pass runs the full dev model with real
+      guidance (video and audio CFG) over a full schedule, then a latent x2 upscale and a short
+      distilled refine. Slower than LTX-2.5 (fast); same files.
+    quantization: int8 (ConvRot) transformer and Gemma 4 text encoder, bf16 VAEs, LoRA and upscaler
+    files: [ltx25_dev_22b_int8, ltx25_distilled_lora, ltx25_gemma4_12b_int8, ltx25_video_vae, ltx25_audio_vae, ltx25_spatial_upscaler_x2]
+    tasks: [text_to_video, image_to_video, video_extend]
+    templates:
+      text_to_video: ltx25_hq_t2v
+      image_to_video: ltx25_hq_i2v
+      video_extend: ltx25_hq_extend
+    supports_negative_prompt: true
+    params:
+      steps: { type: int, min: 15, max: 50, default: 30 }
+      cfg: { type: float, min: 1.0, max: 6.0, default: 3.0, step: 0.5 }
+      width: { type: int, min: 384, max: 1920, default: 1280, multiple_of: 64 }
+      height: { type: int, min: 384, max: 1920, default: 704, multiple_of: 64 }
+      frames: { type: int, min: 49, max: 241, default: 121, frames_rule: "8n+1" }
+      fps: { type: int, min: 24, max: 24, default: 24 }
+    presets:
+      draft: { steps: 20, width: 768, height: 448, frames: 73 }
+      balanced: { steps: 30, width: 1280, height: 704, frames: 121 }
+      high: { steps: 40, width: 1536, height: 832, frames: 121 }
+
+  minimax-h3:
+    name: MiniMax H3
+    kind: video
+    version: "H3 (Comfy-Org int8 repackage)"
+    provider: comfyui
+    license: MiniMax H3 Community License (not valid in the EU, UK, South Korea or USA)
+    license_url: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE
+    description: >-
+      Top-ranked open-weights video model (Artificial Analysis, Nov 2026). Generates video with a matching stereo soundtrack in one pass. The 21 GB int8 model streams from system RAM on 16 GB GPUs, so it is slow but runs.
+    quantization: int8 (ConvRot) transformer and video VAE, NVFP4 Qwen3-VL 32B text encoder
+    files: [h3_fl2va_int8, h3_qwen3vl_32b_nvfp4, h3_video_vae_int8, h3_audio_vae, h3_turbo_lora]
+    tasks: [text_to_video, image_to_video, video_extend]
+    templates:
+      text_to_video: minimax_h3_t2v
+      image_to_video: minimax_h3_i2v
+      # Extend: a new clip from the video's last frame, joined after it (studio.extend.last_frame).
+      video_extend: minimax_h3_i2v
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 10, max: 40, default: 20 }
+      width: { type: int, min: 384, max: 1344, default: 1024, multiple_of: 32 }
+      height: { type: int, min: 384, max: 1344, default: 576, multiple_of: 32 }
+      frames: { type: int, min: 22, max: 362, default: 124, frames_rule: "17n+5" }
+      fps: { type: int, min: 24, max: 24, default: 24 }
+    presets:
+      draft: { steps: 14, width: 832, height: 480, frames: 73 }
+      balanced: { steps: 20, width: 1024, height: 576, frames: 124 }
+      high: { steps: 28, width: 1344, height: 768, frames: 124 }
+
+  minimax-h3-turbo:
+    name: MiniMax H3 Turbo
+    kind: video
+    version: "H3 (Comfy-Org int8 repackage) + lightx2v turbo LoRA v1.0"
+    provider: comfyui
+    license: MiniMax H3 Community License (not valid in the EU, UK, South Korea or USA)
+    license_url: https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE
+    description: >-
+      MiniMax H3 with the lightx2v 8-step turbo LoRA: about 3x fewer steps than full quality, some loss of detail. Same files as MiniMax H3.
+    quantization: int8 (ConvRot) transformer and video VAE, NVFP4 Qwen3-VL 32B text encoder
+    files: [h3_fl2va_int8, h3_qwen3vl_32b_nvfp4, h3_video_vae_int8, h3_audio_vae, h3_turbo_lora]
+    tasks: [text_to_video, image_to_video, video_extend]
+    templates:
+      text_to_video: minimax_h3_turbo_t2v
+      image_to_video: minimax_h3_turbo_i2v
+      # Extend: a new clip from the video's last frame, joined after it (studio.extend.last_frame).
+      video_extend: minimax_h3_turbo_i2v
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 4, max: 8, default: 6 }
+      width: { type: int, min: 384, max: 1344, default: 1024, multiple_of: 32 }
+      height: { type: int, min: 384, max: 1344, default: 576, multiple_of: 32 }
+      frames: { type: int, min: 22, max: 362, default: 124, frames_rule: "17n+5" }
+      fps: { type: int, min: 24, max: 24, default: 24 }
+    presets:
+      draft: { steps: 5, width: 832, height: 480, frames: 73 }
+      balanced: { steps: 6, width: 1024, height: 576, frames: 124 }
+      high: { steps: 8, width: 1344, height: 768, frames: 124 }
+
+  qwen-image-2.1-fix:
+    name: Image Fix (Qwen-Image 2.1)
+    kind: image
+    version: "Qwen-Image 2.1 int8 + Qwen3-VL 8B (Comfy-Org repackage)"
+    provider: comfyui
+    license: Qwen Research License (research and evaluation only, no commercial use)
+    license_url: https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE
+    description: >-
+      Repairs mistakes in a picture, such as extra arms, legs or fingers, fused limbs or a broken face.
+      Qwen3-VL 8B inspects the image and writes the fix; Qwen-Image 2.1 Edit applies it and keeps the
+      rest of the picture. Add a note to point at a specific problem. A separate pipeline: it does not
+      change how images or videos are generated.
+    quantization: int8 (ConvRot) edit model and Qwen3-VL 8B, bf16 VAE
+    files: [qwen21_int8, qwen3vl_8b_int8, qwen21_vae]
+    tasks: [image_fix]
+    templates:
+      image_fix: qwen21_fix
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 10, max: 40, default: 25 }
+    presets:
+      draft: { steps: 15 }
+      balanced: { steps: 25 }
+      high: { steps: 35 }
+
+  ming-image-0.2:
+    name: Ming-Image 0.2 Design
+    kind: image
+    version: "0.2 Design int8 (Comfy-Org repackage)"
+    provider: comfyui
+    license: MIT
+    license_url: https://huggingface.co/inclusionAI/Ming-Image-0.2-Design
+    description: >-
+      Ranked first among open image models (Artificial Analysis, November 2026). 6B model from inclusionAI,
+      strongest at layouts, posters, designs and readable text; native 2048x2048. 12 steps.
+    quantization: int8 (ConvRot) diffusion model and Ling-mini 2.0 text encoder, bf16 VAE
+    files: [ming02_int8, ming02_ling_mini_int8, ming_vae]
+    tasks: [text_to_image]
+    templates:
+      text_to_image: ming02_t2i
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 6, max: 24, default: 12 }
+      width: { type: int, min: 768, max: 2048, default: 1536, multiple_of: 16 }
+      height: { type: int, min: 768, max: 2048, default: 1536, multiple_of: 16 }
+      batch_size: { type: int, min: 1, max: 2, default: 1 }
+    presets:
+      draft: { steps: 8, width: 1024, height: 1024 }
+      balanced: { steps: 12, width: 1536, height: 1536 }
+      high: { steps: 12, width: 2048, height: 2048 }
+      ultra: { steps: 16, width: 2048, height: 2048 }
+
+  minimax-h3-image:
+    name: MiniMax H3-Image
+    kind: image
+    version: "H3-Image pruned int8 (Comfy-Org repackage)"
+    provider: comfyui
+    license: MiniMax H3-Image Community License (not valid in the EU, UK, South Korea or USA)
+    license_url: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE
+    description: >-
+      Ranked second among open image models (Artificial Analysis, November 2026). Large distilled model with
+      a Qwen3-VL 32B text encoder (shared with H3 video): strong photorealism and prompt following in 6 steps,
+      native 2048x2048.
+    quantization: int8 (ConvRot) diffusion model, NVFP4 text encoder, fp16 VAE
+    files: [h3_image_int8, h3_qwen3vl_32b_nvfp4, h3_image_vae]
+    tasks: [text_to_image, image_to_image]
+    templates:
+      text_to_image: h3_image_t2i
+      image_to_image: h3_image_edit
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 4, max: 12, default: 6 }
+      # an edit keeps the picture's own shape and size (short edge 1024-2048), so size is text-to-image only
+      width: { type: int, min: 1024, max: 2048, default: 1536, multiple_of: 32, tasks: [text_to_image] }
+      height: { type: int, min: 1024, max: 2048, default: 1536, multiple_of: 32, tasks: [text_to_image] }
+    presets:
+      draft: { steps: 4, width: 1024, height: 1024 }
+      balanced: { steps: 6, width: 1536, height: 1536 }
+      high: { steps: 6, width: 2048, height: 2048 }
+      ultra: { steps: 8, width: 2048, height: 2048 }
+
+  minimax-h3-image-expand:
+    name: Expand Image (MiniMax H3-Image)
+    kind: image
+    version: "H3-Image pruned int8 (Comfy-Org repackage), outpainting workflow"
+    provider: comfyui
+    license: MiniMax H3-Image Community License (not valid in the EU, UK, South Korea or USA)
+    license_url: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE
+    description: >-
+      Makes a picture bigger: adds new scenery on the sides you choose (wider, taller or all around) and keeps
+      the original part exactly as it was. Uses the MiniMax H3-Image files, so nothing more to download.
+    quantization: int8 (ConvRot) diffusion model, NVFP4 text encoder, fp16 VAE
+    files: [h3_image_int8, h3_qwen3vl_32b_nvfp4, h3_image_vae]
+    tasks: [image_expand]
+    templates:
+      image_expand: h3_image_expand
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 4, max: 12, default: 6 }
+      # how much to add on each side: percent of the picture's width (left, right) or height (top, bottom)
+      left: { type: int, min: 0, max: 100, default: 0 }
+      top: { type: int, min: 0, max: 100, default: 0 }
+      right: { type: int, min: 0, max: 100, default: 0 }
+      bottom: { type: int, min: 0, max: 100, default: 0 }
+    presets:
+      draft: { steps: 4 }
+      balanced: { steps: 6 }
+      high: { steps: 8 }
+
+  qwen-image-2.1:
+    name: Qwen-Image 2.1
+    kind: image
+    version: "2.1 int8 (Comfy-Org repackage)"
+    provider: comfyui
+    license: Qwen Research License (research and evaluation only, no commercial use)
+    license_url: https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE
+    description: >-
+      Ranked third among open image models (Artificial Analysis, November 2026). Detailed scenes and
+      long text in pictures. Uses the same files as Image Fix, so it needs no extra download. 25 steps.
+    quantization: int8 (ConvRot) diffusion model and Qwen3-VL 8B, bf16 VAE
+    files: [qwen21_int8, qwen3vl_8b_int8, qwen21_vae]
+    tasks: [text_to_image]
+    templates:
+      text_to_image: qwen21_t2i
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 10, max: 40, default: 25 }
+      width: { type: int, min: 768, max: 2048, default: 1328, multiple_of: 16 }
+      height: { type: int, min: 768, max: 2048, default: 1328, multiple_of: 16 }
+      batch_size: { type: int, min: 1, max: 2, default: 1 }
+    presets:
+      draft: { steps: 15, width: 1024, height: 1024 }
+      balanced: { steps: 25, width: 1328, height: 1328 }
+      high: { steps: 25, width: 1664, height: 1664 }
+      ultra: { steps: 30, width: 2048, height: 2048 }
+
+  qwen-image-2.1-tryon:
+    name: Try On Clothes (Qwen-Image 2.1)
+    kind: image
+    version: "Qwen-Image 2.1 int8 + Qwen3-VL 8B (Comfy-Org repackage)"
+    provider: comfyui
+    license: Qwen Research License (research and evaluation only, no commercial use)
+    license_url: https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE
+    description: >-
+      Puts the clothes from one picture on the person in another. Give it a photo of the person and a photo
+      of the clothes (a product photo or someone wearing them); it keeps the person, face, pose and background.
+      A separate pipeline that uses the Qwen-Image 2.1 files already downloaded.
+    quantization: int8 (ConvRot) edit model and Qwen3-VL 8B, bf16 VAE
+    files: [qwen21_int8, qwen3vl_8b_int8, qwen21_vae]
+    tasks: [try_on]
+    templates:
+      try_on: qwen21_tryon
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 10, max: 40, default: 25 }
+    presets:
+      draft: { steps: 15 }
+      balanced: { steps: 25 }
+      high: { steps: 35 }
+
+  qwen-image-2.1-extract:
+    name: Extract Clothes (Qwen-Image 2.1)
+    kind: image
+    version: "Qwen-Image 2.1 int8 + Qwen3-VL 8B (Comfy-Org repackage)"
+    provider: comfyui
+    license: Qwen Research License (research and evaluation only, no commercial use)
+    license_url: https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE
+    description: >-
+      Takes the outfit off the person in a picture and shows it on its own, as a product photo on a white
+      background. The result works as the clothes picture for Change clothes. A separate pipeline that uses
+      the Qwen-Image 2.1 files already downloaded.
+    quantization: int8 (ConvRot) edit model and Qwen3-VL 8B, bf16 VAE
+    files: [qwen21_int8, qwen3vl_8b_int8, qwen21_vae]
+    tasks: [extract_clothes]
+    templates:
+      extract_clothes: qwen21_extract
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 10, max: 40, default: 25 }
+    presets:
+      draft: { steps: 15 }
+      balanced: { steps: 25 }
+      high: { steps: 35 }
+
+  film-director:
+    name: Film Director (Qwen3-VL 8B Heretic)
+    kind: image
+    version: "Qwen3-VL 8B Instruct Heretic 1.3.0, fp8 (DreamFast ComfyUI build)"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0
+    description: >-
+      Writes films: looks at your character and place pictures, then turns an idea into a storyboard of
+      scenes with a first-frame and a motion description for each. Uncensored: it writes the film you ask
+      for without softening it, except sexual content involving minors or real, named people. Shares its
+      file with the Prompt Writer, so nothing more to download.
+    quantization: fp8 (e4m3fn)
+    files: [qwen3vl_8b_heretic_fp8]
+    tasks: [describe_image, storyboard, shot_plan, shot_check]
+    templates:
+      describe_image: vl_describe
+      storyboard: vl_storyboard
+      shot_plan: vl_shotplan
+      shot_check: vl_check
+    supports_negative_prompt: false
+
+  qwen-image-2.1-scene:
+    name: Film Scene Frames (Qwen-Image 2.1)
+    kind: image
+    version: "Qwen-Image 2.1 int8 + Qwen3-VL 8B (Comfy-Org repackage)"
+    provider: comfyui
+    license: Qwen Research License (research and evaluation only, no commercial use)
+    license_url: https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE
+    description: >-
+      Draws the first frame of each film scene from the pictures of its characters and the place, so faces,
+      clothes and the place stay the same from scene to scene. Part of the Film pipeline; uses the Qwen-Image
+      2.1 files already downloaded.
+    quantization: int8 (ConvRot) edit model and Qwen3-VL 8B, bf16 VAE
+    files: [qwen21_int8, qwen3vl_8b_int8, qwen21_vae]
+    tasks: [scene_keyframe]
+    templates:
+      scene_keyframe: qwen21_scene
+    supports_negative_prompt: false
+    params:
+      width: { type: int, min: 768, max: 1920, default: 1664, multiple_of: 16 }
+      height: { type: int, min: 768, max: 1920, default: 928, multiple_of: 16 }
+      steps: { type: int, min: 10, max: 40, default: 25 }
+
+  prompt-writer:
+    name: Prompt Writer (Qwen3-VL 8B Heretic)
+    kind: image
+    version: "Qwen3-VL 8B Instruct Heretic 1.3.0, fp8 (DreamFast ComfyUI build)"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0
+    description: >-
+      Turns a short idea into a full, detailed prompt for a picture or a video, and looks at the picture when
+      you animate one. Qwen3-VL 8B with its refusals removed, so it writes what you ask for without softening
+      it; it never writes sexual content involving minors or real, named people.
+    quantization: fp8 (e4m3fn)
+    files: [qwen3vl_8b_heretic_fp8]
+    tasks: [prompt_expand]
+    templates:
+      prompt_expand: vl_prompt
+    supports_negative_prompt: false
+
+  persona-director:
+    name: Persona Director (Qwen3-VL 8B Heretic)
+    kind: image
+    version: "Qwen3-VL 8B Instruct Heretic 1.3.0, fp8 (DreamFast ComfyUI build)"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0
+    description: >-
+      Runs the Persona tab: writes each persona picture's prompt and checks every result (the face and body
+      against the stored ones, apparent age, and nudity for Safe personas). Uncensored for adult personas, with
+      the fixed safeguard always on. Shares its file with the Film Director, so nothing more to download.
+    quantization: fp8 (e4m3fn)
+    files: [qwen3vl_8b_heretic_fp8]
+    tasks: [persona_look, persona_write, persona_write_safe]
+    templates:
+      persona_look: vl_look
+      persona_write: vl_persona_write
+      persona_write_safe: vl_persona_write_safe
+    supports_negative_prompt: false
+
+  persona-maker:
+    name: Persona Pictures (MiniMax H3-Image)
+    kind: image
+    version: "H3-Image pruned int8 (Comfy-Org repackage), multi-reference edit"
+    provider: comfyui
+    license: MiniMax H3-Image Community License (not valid in the EU, UK, South Korea or USA)
+    license_url: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE
+    description: >-
+      Draws a persona in a new outfit, place and pose from its stored face and body pictures (plus an outfit or
+      place picture), so the same person comes back every time. Uses the MiniMax H3-Image files.
+    quantization: int8 (ConvRot) diffusion model, NVFP4 text encoder, fp16 VAE
+    files: [h3_image_int8, h3_qwen3vl_32b_nvfp4, h3_image_vae]
+    tasks: [persona_shot]
+    templates:
+      persona_shot: h3_image_persona
+    supports_negative_prompt: false
+    params:
+      steps: { type: int, min: 4, max: 12, default: 6 }
+      width: { type: int, min: 768, max: 2048, default: 1024, multiple_of: 32 }
+      height: { type: int, min: 768, max: 2048, default: 1536, multiple_of: 32 }
+    presets:
+      draft: { steps: 4 }
+      balanced: { steps: 6 }
+      high: { steps: 8 }
+
 defaults:
   image: z-image-turbo
   video: wan2.2-i2v-14b
   video_fast: wan2.2-ti2v-5b
+  image_fix: qwen-image-2.1-fix
+  try_on: qwen-image-2.1-tryon
+  extract_clothes: qwen-image-2.1-extract
+  image_expand: minimax-h3-image-expand
+  persona_look: persona-director
+  persona_write: persona-director
+  persona_write_safe: persona-director
+  persona_shot: persona-maker
+  describe_image: film-director
+  storyboard: film-director
+  shot_plan: film-director
+  shot_check: film-director
+  scene_keyframe: qwen-image-2.1-scene
+  video_extend: ltx-2.5
+  prompt_expand: prompt-writer

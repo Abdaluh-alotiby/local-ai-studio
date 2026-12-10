@@ -13,6 +13,7 @@ import datetime as dt
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ from studio.config import get_settings
 from studio.db import Media, new_id
 
 ALLOWED_UPLOAD_FORMATS = {"JPEG", "PNG", "WEBP"}
+VIDEO_UPLOAD_INPUT_OPTIONS = ["-protocol_whitelist", "file", "-format_whitelist", "mov,matroska,webm"]
 THUMB_SIZE = 512
 Image.MAX_IMAGE_PIXELS = get_settings().max_image_pixels
 
@@ -88,7 +90,7 @@ def save_upload(sess: Session, data: bytes, filename: str | None) -> Media:
                 raise MediaError("image_too_large", "images must be at most 8192 px per side", 422)
             im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
             mid = new_id()
-            out_dir, rel = _dated_dir("inputs")
+            out_dir, rel = _dated_dir("image/inputs" if s.account_mode else "inputs")
             name = f"{mid}.png"
             im.save(out_dir / name, "PNG", optimize=False)
             thumb = _thumb_image(im, mid)
@@ -105,11 +107,50 @@ def save_upload(sess: Session, data: bytes, filename: str | None) -> Media:
     return m
 
 
-def ffprobe(path: Path) -> dict[str, Any]:
+def save_video_upload(sess: Session, src: Path, filename: str | None) -> Media:
+    """Validate and remux a short source clip into the current account's private media directory."""
+    try:
+        info = ffprobe(src, video_upload=True)
+    except (subprocess.SubprocessError, ValueError, KeyError, OSError) as exc:
+        raise MediaError("invalid_video", "file is not a readable video", 415) from exc
+    if (not info["width"] or not info["height"] or info["codec"] not in {"h264", "hevc", "vp9", "av1"}
+            or not 2 <= info["duration_s"] <= 10 or max(info["width"], info["height"]) > 1920):
+        raise MediaError("invalid_video", "video must be 2-10 seconds, at most 1920 px per side", 422)
+    mid = new_id()
+    out_dir, rel = _dated_dir("video/inputs" if get_settings().account_mode else "inputs")
+    dest = out_dir / f"{mid}.mp4"
+    thumb: str | None = None
+    try:
+        # Explicit streams and no metadata: avoid copying subtitles, attachments or source tags.
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", *VIDEO_UPLOAD_INPUT_OPTIONS, "-i", str(src),
+             "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
+             "-c:v", "libx264", "-crf", "19", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-movflags", "+faststart", str(dest)],
+            check=True, timeout=180,
+        )
+        info = ffprobe(dest)
+        thumb = _video_thumb(dest, mid)
+    except (subprocess.SubprocessError, OSError) as exc:
+        dest.unlink(missing_ok=True)
+        if thumb:
+            safe_path(thumb).unlink(missing_ok=True)
+        raise MediaError("invalid_video", "could not process video", 415) from exc
+    m = Media(id=mid, kind="video", role="input", rel_path=f"{rel}/{dest.name}",
+              thumb_rel_path=thumb, mime="video/mp4", bytes=dest.stat().st_size,
+              width=info["width"], height=info["height"], frames=info["frames"], fps=info["fps"],
+              duration_s=info["duration_s"], meta={"original_filename": (filename or "")[:200]})
+    sess.add(m)
+    sess.flush()
+    return m
+
+
+def ffprobe(path: Path, *, video_upload: bool = False) -> dict[str, Any]:
+    input_options = VIDEO_UPLOAD_INPUT_OPTIONS if video_upload else []
     r = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries",
          "stream=codec_type,codec_name,pix_fmt,width,height,nb_frames,r_frame_rate:format=duration",
-         "-of", "json", str(path)],
+         "-of", "json", *input_options, str(path)],
         capture_output=True, text=True, check=True, timeout=60,
     )
     j = json.loads(r.stdout)
@@ -157,8 +198,9 @@ def _video_thumb(video: Path, mid: str) -> str:
     out_dir, rel = _dated_dir("thumbnails")
     name = f"{mid}.jpg"
     subprocess.run(
+        # thumbnail=48: the most typical of the first ~2 s of frames, so a fade from black isn't the picture.
         ["ffmpeg", "-y", "-v", "error", "-i", str(video), "-frames:v", "1",
-         "-vf", f"scale='min({THUMB_SIZE},iw)':-2", "-q:v", "3", str(out_dir / name)],
+         "-vf", f"thumbnail=48,scale='min({THUMB_SIZE},iw)':-2", "-q:v", "3", str(out_dir / name)],
         check=True, timeout=60,
     )
     return f"{rel}/{name}"
@@ -168,7 +210,7 @@ def ingest_output(sess: Session, src: Path, kind: str, *, job_id: str, model_id:
                   source_media_ids: list[str], meta: dict[str, Any]) -> Media:
     mid = new_id()
     if kind == "image":
-        out_dir, rel = _dated_dir("outputs")
+        out_dir, rel = _dated_dir("image/outputs" if get_settings().account_mode else "outputs")
         name = f"{mid}{src.suffix.lower()}"
         dest = out_dir / name
         shutil.copy2(src, dest)
@@ -180,7 +222,7 @@ def ingest_output(sess: Session, src: Path, kind: str, *, job_id: str, model_id:
                   width=w, height=h, job_id=job_id, model_id=model_id, prompt=prompt,
                   source_media_ids=source_media_ids, meta=meta)
     else:
-        out_dir, rel = _dated_dir("outputs")
+        out_dir, rel = _dated_dir("video/outputs" if get_settings().account_mode else "outputs")
         name = f"{mid}.mp4"
         dest = out_dir / name
         info = finalize_video(src, dest)
@@ -210,6 +252,11 @@ def media_dict(m: Media) -> dict[str, Any]:
     }
 
 
+def trash_path(rel: str) -> Path:
+    """Where soft_delete keeps the file stored at `rel` while it is in the trash."""
+    return media_root() / "trash" / safe_path(rel).name
+
+
 def soft_delete(m: Media) -> None:
     """Move the file into media/trash and mark deleted. Nothing is destroyed automatically."""
     trash = media_root() / "trash"
@@ -219,5 +266,52 @@ def soft_delete(m: Media) -> None:
             continue
         p = safe_path(rel)
         if p.exists():
-            shutil.move(str(p), trash / p.name)
+            shutil.move(str(p), trash_path(rel))
     m.deleted_at = dt.datetime.now(dt.UTC)
+
+
+def recycle(paths: list[Path]) -> None:
+    """Move files to the PC's Recycle Bin, where they can still be restored. Raises MediaError when Windows
+    could not move every one of them (nothing is ever deleted outright here)."""
+    paths = [p for p in paths if p.exists()]
+    if not paths:
+        return
+    if sys.platform != "win32":
+        raise MediaError("unsupported", "Moving files to the Recycle Bin needs Windows.", 501)
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFileOpStruct(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
+                    ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL),
+                    ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+
+    fo_delete, fof_silent, fof_noconfirmation, fof_allowundo, fof_noerrorui = 3, 0x4, 0x10, 0x40, 0x400
+    # SHFileOperation takes a list of absolute paths, each ended by a NUL, the list ended by a second NUL.
+    buf = ctypes.create_unicode_buffer("\0".join(str(p.resolve()) for p in paths) + "\0\0")
+    op = SHFileOpStruct(None, fo_delete, ctypes.cast(buf, wintypes.LPCWSTR), None,
+                        fof_allowundo | fof_noconfirmation | fof_silent | fof_noerrorui, False, None, None)
+    rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if rc or op.fAnyOperationsAborted or any(p.exists() for p in paths):
+        raise MediaError("recycle_failed", f"Windows could not move the files to the Recycle Bin (code {rc}).", 500)
+
+
+def purge(sess: Session, m: Media) -> None:
+    """Delete permanently from the studio: the file and thumbnail go from media/trash to the PC's Recycle Bin,
+    then the item is removed. Only for items already in the trash."""
+    recycle([trash_path(rel) for rel in (m.rel_path, m.thumb_rel_path) if rel])
+    sess.delete(m)
+    sess.flush()
+
+
+def restore(m: Media) -> None:
+    """Undo soft_delete: move the file and thumbnail back out of media/trash and clear the mark."""
+    for rel in (m.rel_path, m.thumb_rel_path):
+        if not rel:
+            continue
+        p = safe_path(rel)
+        kept = trash_path(rel)
+        if kept.exists() and not p.exists():
+            p.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(kept), p)
+    m.deleted_at = None

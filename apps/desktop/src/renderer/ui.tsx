@@ -25,6 +25,7 @@ const PATHS = {
   compare: 'M12 3v18M4 6h5v12H4zM15 6h5v12h-5z',
   upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
   refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7',
+  undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   check: 'M5 12.5l4.5 4.5L19 7',
@@ -32,8 +33,16 @@ const PATHS = {
   dice: 'M5 5h14v14H5zM9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   wand: 'M4 20L15 9M14 4v3M19 9h-3M17.5 5.5l-2 2M18 14v2M20 12h-2',
+  extend: 'M4 6l7 6-7 6zM12 6l7 6-7 6zM21 5v14',
+  clothes: 'M9 4l-5 3 2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 01-6 0z',
+  hanger: 'M12 8V7a2 2 0 112-2M12 8l-9 7.5a1 1 0 00.6 1.8h16.8a1 1 0 00.6-1.8z',
+  expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  fix: 'M5.6 13.1l7.5-7.5a3 3 0 014.2 0l1.1 1.1a3 3 0 010 4.2l-7.5 7.5a3 3 0 01-4.2 0l-1.1-1.1a3 3 0 010-4.2zM10 10h.01M14 14h.01M12 12h.01',
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',
   link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',
+  plus: 'M12 5v14M5 12h14',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+  film: 'M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4',
 } as const;
 export type IconName = keyof typeof PATHS;
 
@@ -180,7 +189,12 @@ export function Toasts() {
   const dismiss = useStudio((s) => s.dismiss);
   return (
     <div className="toasts" aria-live="polite">
-      {toasts.map((x) => (
+      {toasts.map((x) => x.action ? (
+        <div key={x.id} className={`toast ${x.tone} with-action`} role="status">
+          <span>{x.text}</span>
+          <button type="button" className="toast-action" onClick={() => { dismiss(x.id); x.action!.run(); }}>{x.action.label}</button>
+        </div>
+      ) : (
         <button key={x.id} type="button" className={`toast ${x.tone}`} onClick={() => dismiss(x.id)}>{x.text}</button>
       ))}
     </div>

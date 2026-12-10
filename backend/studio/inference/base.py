@@ -31,9 +31,10 @@ class ProgressEvent:
 
 @dataclass
 class OutputFile:
-    path: Path
-    kind: str  # image|video
+    path: Path | None  # None for text
+    kind: str  # image|video|text
     meta: dict[str, Any] = field(default_factory=dict)
+    text: str | None = None
 
 
 @dataclass

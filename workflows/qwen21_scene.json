@@ -1,0 +1,208 @@
+{
+  "id": "qwen21_scene",
+  "version": 1,
+  "description": "Film: one scene's first frame. Qwen-Image 2.1 Edit places the characters and the place from up to three reference pictures into a new widescreen shot, keeping faces, clothes and the place the same. References at 768 px keep it within 16 GB.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+      }
+    },
+    "21": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "22": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "23": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "14": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "prompt": "",
+        "negative_prompt": "",
+        "resolution": 768,
+        "vae": [
+          "4",
+          0
+        ],
+        "images.image_1": [
+          "21",
+          0
+        ],
+        "images.image_2": [
+          "22",
+          0
+        ],
+        "images.image_3": [
+          "23",
+          0
+        ]
+      }
+    },
+    "13": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 1664,
+        "height": 928,
+        "batch_size": 1
+      }
+    },
+    "15": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "seed": 0,
+        "steps": 25,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "14",
+          0
+        ],
+        "negative": [
+          "14",
+          1
+        ],
+        "latent_image": [
+          "13",
+          0
+        ],
+        "denoise": 1.0
+      }
+    },
+    "16": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "15",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "17": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "16",
+          0
+        ],
+        "filename_prefix": "las/scene"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "14",
+        "prompt"
+      ]
+    ],
+    "seed": [
+      [
+        "15",
+        "seed"
+      ]
+    ],
+    "steps": [
+      [
+        "15",
+        "steps"
+      ]
+    ],
+    "width": [
+      [
+        "13",
+        "width"
+      ]
+    ],
+    "height": [
+      [
+        "13",
+        "height"
+      ]
+    ],
+    "input_image": [
+      [
+        "21",
+        "image"
+      ]
+    ],
+    "input_image_2": [
+      [
+        "22",
+        "image"
+      ]
+    ],
+    "input_image_3": [
+      [
+        "23",
+        "image"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "17",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "15"
+    ]
+  },
+  "output": {
+    "node": "17",
+    "kind": "image"
+  }
+}

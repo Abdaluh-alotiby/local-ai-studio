@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatBytes, formatSpeed } from '@las/core';
+import { formatBytes, formatMemory, formatSpeed } from '@las/core';
 import type { Download, Model } from '@las/types';
 
 import { errorText } from '../i18n';
@@ -30,12 +30,28 @@ export default function Models() {
   const groups: { kind: 'image' | 'video'; items: Model[] }[] = (['image', 'video'] as const)
     .map((kind) => ({ kind, items: (models.data?.items ?? []).filter((m) => m.kind === kind) }));
   const s = storage.data?.models ?? Object.values(storage.data ?? {})[0];
+  const gpu = useStudio((st) => st.telemetry?.gpu);
+  const connected = useStudio((st) => st.conn?.status === 'connected');
+  const accountMode = useStudio((st) => !!st.conn?.accountMode);
+  const [freeing, setFreeing] = useState(false);
+
+  // Always offered: a model can sit in GPU memory without the studio marking it (loaded outside the queue).
+  async function freeGpu() {
+    setFreeing(true);
+    try {
+      await api.unloadAll();
+      toast(t('server.unloadRequested'), 'success');
+      void qc.invalidateQueries({ queryKey: qk.models });
+    } catch (e) { toast(errorText(e), 'error'); } finally { setFreeing(false); }
+  }
 
   return (
     <div className="screen models">
       <header className="toolbar">
         <h1>{t('nav.models')}</h1>
         <div className="grow" />
+        {gpu ? <span className="muted small">{t('models.gpu')}: <span className="mono">{formatMemory(gpu.mem_used_mb, gpu.mem_total_mb)}</span></span> : null}
+        {!accountMode ? <Button small disabled={!connected} loading={freeing} title={t('models.freeGpuHint')} onClick={() => void freeGpu()}>{t('models.freeGpu')}</Button> : null}
         {s ? <span className="muted small">{t('models.storage')}: {t('models.free', { free: s.free_gb.toFixed(0), total: s.total_gb.toFixed(0) })}</span> : null}
         <Button small variant="ghost" icon="refresh" onClick={() => void qc.invalidateQueries()}>{t('common.refresh')}</Button>
       </header>
@@ -43,7 +59,7 @@ export default function Models() {
         {models.isLoading ? <span className="spinner big" /> : groups.map((g) => (
           <Section key={g.kind} title={t(`models.${g.kind}`)}>
             <div className="model-list">
-              {g.items.map((m) => <ModelCard key={m.id} m={m} dl={dlFor(m)} lang={i18n.language} />)}
+              {g.items.map((m) => <ModelCard key={m.id} m={m} dl={dlFor(m)} lang={i18n.language} readOnly={accountMode} />)}
             </div>
           </Section>
         ))}
@@ -52,7 +68,7 @@ export default function Models() {
   );
 }
 
-function ModelCard({ m, dl, lang }: { m: Model; dl: Download | null; lang: string }) {
+function ModelCard({ m, dl, lang, readOnly }: { m: Model; dl: Download | null; lang: string; readOnly: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
@@ -101,7 +117,7 @@ function ModelCard({ m, dl, lang }: { m: Model; dl: Download | null; lang: strin
         </div>
       ) : null}
 
-      {active && dl ? (
+      {!readOnly && active && dl ? (
         <div className="stack">
           <div className="row between small">
             <span>{dl.status === 'paused' ? t('models.paused') : dl.status === 'queued' ? t('models.queuedDl') : t('models.downloading')}</span>
@@ -116,9 +132,9 @@ function ModelCard({ m, dl, lang }: { m: Model; dl: Download | null; lang: strin
           </div>
         </div>
       ) : null}
-      {dl?.status === 'failed' ? <div className="error small">{t('models.failed')}: {dl.error}</div> : null}
+      {!readOnly && dl?.status === 'failed' ? <div className="error small">{t('models.failed')}: {dl.error}</div> : null}
 
-      <div className="row">
+      {!readOnly ? <div className="row">
         {!m.installed && !active ? <Button variant="primary" small icon="download" loading={busy === 'download'} onClick={() => void download()}>{t('models.download')}</Button> : null}
         {m.installed ? (
           <>
@@ -131,7 +147,7 @@ function ModelCard({ m, dl, lang }: { m: Model; dl: Download | null; lang: strin
             }).then((ok) => { if (ok) void run('remove', () => api.removeModel(m.id)); })}>{t('models.remove')}</Button>
           </>
         ) : null}
-      </div>
+      </div> : null}
     </Card>
   );
 }

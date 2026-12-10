@@ -12,7 +12,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-Task = Literal["text_to_image", "image_to_image", "image_to_video", "text_to_video"]
+Task = Literal[
+    "text_to_image", "image_to_image", "image_to_video", "text_to_video", "image_fix", "video_extend",
+    "video_to_video", "try_on",
+    "extract_clothes", "describe_image", "storyboard", "scene_keyframe", "prompt_expand",
+    "shot_plan", "shot_check", "image_expand", "persona_look", "persona_write", "persona_write_safe",
+    "persona_shot",
+]
 JobStatus = Literal[
     "queued", "preparing", "loading_model", "encoding", "generating", "decoding", "post_processing",
     "saving", "completed", "failed", "cancelled", "interrupted",
@@ -218,10 +224,12 @@ class JobOut(BaseModel):
     total_steps: int | None
     sampler_index: int | None
     sampler_count: int | None
+    preview_version: int | None = Field(default=None, description="Version of the current temporary preview frame")
     queue_position: int | None
     attempts: int
     error: JobError | None
     result_media_ids: list[str]
+    output_text: str | None = Field(default=None, description="The result of a text task, such as a written prompt")
     timings: dict[str, float] | None = Field(description="Seconds per stage plus 'total'")
     retry_of: str | None
     created_at: str
@@ -253,7 +261,7 @@ class MediaUrls(BaseModel):
 class MediaOut(BaseModel):
     id: str
     kind: Literal["image", "video"]
-    role: Literal["input", "output"]
+    role: Literal["input", "output", "work"]
     mime: str
     bytes: int
     width: int | None
@@ -283,8 +291,23 @@ class MediaDeleted(BaseModel):
     recoverable: bool
 
 
+class JobDeleted(BaseModel):
+    deleted: str
+    media_trashed: list[str]
+    recoverable: bool
+
+
 class BatchDeleted(BaseModel):
     deleted: list[str]
+
+
+class MediaRestored(BaseModel):
+    restored: list[str]
+
+
+class MediaPurged(BaseModel):
+    purged: list[str] = Field(description="Removed from the studio; their files are in the PC's Recycle Bin")
+    skipped: list[str] = Field(description="Not in the trash, used by a queued job, or Windows could not move them")
 
 
 class CollectionOut(BaseModel):
@@ -345,6 +368,11 @@ class ParamSpecOut(BaseModel):
 class TaskCapability(BaseModel):
     params: dict[str, ParamSpecOut]
     needs_input_image: bool
+    needs_input_video: bool = False
+    # How many input images the task takes, in order (try_on: the person, then the clothes).
+    input_images: int = 0
+    # video_extend: frames of the source the new clip repeats at its start (they are not added twice).
+    overlap_frames: int | None = None
 
 
 class Features(BaseModel):

@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   canCancel, canRetry, estimateSamplingRemaining, formatDuration, isHeldByPause, isTerminal, progressView, type StepHistory,
@@ -12,10 +12,11 @@ import { JOB_STAGES, type Job, type JobStatus } from '@las/types';
 
 import { AuthImage } from '@/components/AuthImage';
 import { Icon } from '@/components/Icon';
-import { isVideoTask, jobPrompt, resumeQueue, useJobThumb } from '@/components/JobCard';
+import { confirmDeleteJob, isVideoTask, jobPrompt, resumeQueue, useJobThumb } from '@/components/JobCard';
 import { Banner, Button, Card, EmptyState, ProgressBar, Row, Section, Text } from '@/components/ui';
 import { errorMessage } from '@/i18n';
 import { api } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { haptics } from '@/lib/haptics';
 import { qk } from '@/lib/queryClient';
 import { useJobs, type JobWarning } from '@/state/jobs';
@@ -103,9 +104,10 @@ function JobView({ job, history, warnings, now, cancelling, setCancelling }: {
   const stageIndex = JOB_STAGES.indexOf(view.stage as (typeof JOB_STAGES)[number]);
   const output = job.result_media_ids[0];
   const video = isVideoTask(job.task);
+  const openResult = () => { if (output) router.push({ pathname: '/media/[id]', params: { id: output } }); };
 
   const cancel = () => {
-    Alert.alert(t('job.cancelConfirm'), undefined, [
+    confirmAction(t('job.cancelConfirm'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('job.cancel'), style: 'destructive', onPress: async () => {
         setCancelling(true);
@@ -126,8 +128,12 @@ function JobView({ job, history, warnings, now, cancelling, setCancelling }: {
     <>
       <Stack.Screen options={{ title: t(`job.stages.${view.stage}` as 'job.stages.queued') }} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insetsBottom + 32, gap: 20 }}>
-        <View style={{ borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface, aspectRatio: Math.max(0.5, Math.min(2, w / h)),
-          alignItems: 'center', justifyContent: 'center' }}>
+        {/* A finished preview opens the result, like the button under it (the play badge looks tappable). */}
+        <Pressable disabled={!(job.status === 'completed' && output)} onPress={openResult}
+          accessibilityRole={job.status === 'completed' && output ? 'button' : undefined} accessibilityLabel={t('job.view')}
+          style={({ pressed }) => ({ borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface,
+            aspectRatio: Math.max(0.5, Math.min(2, w / h)), alignItems: 'center', justifyContent: 'center',
+            opacity: pressed ? 0.85 : 1 })}>
           {job.status === 'completed' && output ? (
             <AuthImage path={`/api/v1/media/${output}/thumbnail`} cacheKey={`${output}-thumb`} style={{ width: '100%', height: '100%' }}
               contentFit="cover" accessibilityLabel={jobPrompt(job)} />
@@ -145,7 +151,7 @@ function JobView({ job, history, warnings, now, cancelling, setCancelling }: {
               <Icon name="play" size={28} color="#fff" />
             </View>
           ) : null}
-        </View>
+        </Pressable>
 
         {view.kind !== 'done' ? (
           <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
@@ -202,14 +208,17 @@ function JobView({ job, history, warnings, now, cancelling, setCancelling }: {
 
         <View style={{ gap: 10 }}>
           {job.status === 'completed' && output ? (
-            <Button icon={video ? 'play' : 'image'} title={t('job.view')}
-              onPress={() => router.push({ pathname: '/media/[id]', params: { id: output } })} />
+            <Button icon={video ? 'play' : 'image'} title={t('job.view')} onPress={openResult} />
           ) : null}
           {canCancel(job) ? <Button variant="danger" icon="stop" title={cancelling ? t('job.cancelling') : t('job.cancel')} loading={cancelling} onPress={cancel} /> : null}
           {canRetry(job) ? <Button icon="retry" title={t('job.retry')} onPress={() => void retry()} /> : null}
           {isTerminal(job.status) ? (
             <Button variant="secondary" icon="sparkles" title={t('job.variation')}
               onPress={() => router.push({ pathname: '/create', params: { from: job.id } })} />
+          ) : null}
+          {isTerminal(job.status) ? (
+            <Button variant="secondary" icon="trash" title={t('job.delete')}
+              onPress={() => confirmDeleteJob(job, t, () => router.back())} />
           ) : null}
         </View>
 

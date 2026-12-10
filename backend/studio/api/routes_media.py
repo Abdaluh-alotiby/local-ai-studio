@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from studio.api.deps import current_device, get_db
 from studio.api.errors import ApiError
@@ -23,12 +24,25 @@ from studio.api.schemas import (
     MediaDeleted,
     MediaList,
     MediaOut,
+    MediaPurged,
+    MediaRestored,
     Ok,
 )
 from studio.auth import audit
 from studio.config import get_settings
-from studio.db import Collection, CollectionItem, Device, Media
-from studio.media import media_dict, safe_path, save_upload, soft_delete
+from studio.db import Collection, CollectionItem, Device, Job, Media, new_id
+from studio.media import (
+    MediaError,
+    media_dict,
+    media_root,
+    purge,
+    restore,
+    safe_path,
+    save_upload,
+    save_video_upload,
+    soft_delete,
+    trash_path,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["media"], responses=ERROR_RESPONSES)
 RANGE_RE = re.compile(r"bytes=(\d*)-(\d*)$")
@@ -58,6 +72,27 @@ async def upload(request: Request, file: UploadFile = File(...), db: Session = D
     return media_dict(m)
 
 
+@router.post("/media/upload-video", status_code=201, response_model=MediaOut)
+async def upload_video(file: UploadFile = File(...), db: Session = Depends(get_db),
+                       dev: Device = Depends(current_device)) -> dict:
+    limit = get_settings().max_video_upload_mb * 1024 * 1024
+    tmp = media_root() / "tmp" / f"upload-{new_id()}"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    size = 0
+    try:
+        with tmp.open("wb") as dest:
+            while chunk := await file.read(CHUNK):
+                size += len(chunk)
+                if size > limit:
+                    raise ApiError("file_too_large", "video upload exceeds the configured limit", 413)
+                dest.write(chunk)
+        m = await run_in_threadpool(save_video_upload, db, tmp, file.filename)
+        audit(db, "media.upload", device_id=dev.id, target=m.id, bytes=m.bytes)
+        return media_dict(m)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 @router.get("/media", response_model=MediaList)
 def list_media(
     kind: str | None = Query(None, pattern="^(image|video)$"),
@@ -68,10 +103,11 @@ def list_media(
     sort: str = Query("newest", pattern="^(newest|oldest)$"),
     limit: int = Query(40, ge=1, le=200),
     cursor: str | None = None,
+    trashed: bool = Query(False, description="List what is in the trash instead (restore with POST /media/restore)"),
     db: Session = Depends(get_db),
     _: Device = Depends(current_device),
 ) -> dict:
-    stmt = select(Media).where(Media.deleted_at.is_(None))
+    stmt = select(Media).where(Media.deleted_at.is_not(None) if trashed else Media.deleted_at.is_(None))
     if kind:
         stmt = stmt.where(Media.kind == kind)
     if role != "all":
@@ -101,10 +137,13 @@ def get_media(mid: str, db: Session = Depends(get_db), _: Device = Depends(curre
 
 @router.get("/media/{mid}/thumbnail")
 def thumbnail(mid: str, db: Session = Depends(get_db), _: Device = Depends(current_device)) -> FileResponse:
-    m = _media(db, mid)
-    if not m.thumb_rel_path:
+    m = db.get(Media, mid)  # trashed items too, so the Trash view can show what it holds
+    if not m or not m.thumb_rel_path:
         raise ApiError("not_found", "no thumbnail", 404)
-    return FileResponse(safe_path(m.thumb_rel_path), media_type="image/jpeg",
+    p = trash_path(m.thumb_rel_path) if m.deleted_at else safe_path(m.thumb_rel_path)
+    if not p.exists():
+        raise ApiError("not_found", "no thumbnail", 404)
+    return FileResponse(p, media_type="image/jpeg",
                         headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
@@ -202,6 +241,41 @@ def batch_delete(body: BatchDelete, db: Session = Depends(get_db), dev: Device =
             done.append(mid)
     audit(db, "media.batch_deleted", device_id=dev.id, count=len(done))
     return {"deleted": done}
+
+
+@router.post("/media/restore", response_model=MediaRestored)
+def restore_media(body: BatchDelete, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    """Undo a delete: bring pictures and videos back out of the trash."""
+    done = []
+    for mid in body.ids:
+        m = db.get(Media, mid)
+        if m and m.deleted_at:
+            restore(m)
+            done.append(mid)
+    audit(db, "media.restored", device_id=dev.id, count=len(done))
+    return {"restored": done}
+
+
+@router.post("/media/purge", response_model=MediaPurged)
+def purge_media(body: BatchDelete, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    """Delete permanently: items already in the trash leave the studio, and their files go to the PC's Recycle
+    Bin (restorable there with Windows). Items a queued or running job still reads are skipped."""
+    waiting = db.scalars(select(Job).where(Job.status.not_in(("completed", "failed", "cancelled", "interrupted"))))
+    busy = {mid for j in waiting for mid in (j.input_media_ids or [])}
+    done, skipped = [], []
+    for mid in dict.fromkeys(body.ids):
+        m = db.get(Media, mid)
+        if not m or not m.deleted_at or mid in busy:
+            skipped.append(mid)
+            continue
+        try:
+            purge(db, m)
+        except MediaError:
+            skipped.append(mid)
+            continue
+        done.append(mid)
+    audit(db, "media.purged", device_id=dev.id, count=len(done))
+    return {"purged": done, "skipped": skipped}
 
 
 # ---- collections ------------------------------------------------------------------------------

@@ -2,25 +2,36 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import json
+import secrets
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from studio import prompts
 from studio.api.deps import current_device, get_db
 from studio.api.errors import ApiError
-from studio.api.schemas import ERROR_RESPONSES, JobCreated, JobList, JobOut, JobRef
+from studio.api.schemas import ERROR_RESPONSES, JobCreated, JobDeleted, JobList, JobOut, JobRef
+from studio.auth import audit
 from studio.config import get_settings
-from studio.db import Device, Job
-from studio.jobqueue import enqueue, job_dict, queue_position, request_cancel, retry
+from studio.db import Device, Film, Job, Media
+from studio.jobqueue import TERMINAL, emit, enqueue, job_dict, queue_position, request_cancel, retry
+from studio.media import restore, soft_delete
 from studio.model_manager.registry import get_registry
 
 router = APIRouter(prefix="/api/v1", tags=["jobs"], responses=ERROR_RESPONSES)
 
-Task = Literal["text_to_image", "image_to_image", "image_to_video", "text_to_video"]
+Task = Literal[
+    "text_to_image", "image_to_image", "image_to_video", "text_to_video", "image_fix", "video_extend",
+    "video_to_video", "try_on",
+    "extract_clothes", "image_expand",
+]
 
 
 class JobBody(BaseModel):
@@ -41,7 +52,7 @@ class GenerateBody(BaseModel):
 
 def _default_model(task: str) -> str:
     reg = get_registry()
-    key = "image" if task in ("text_to_image", "image_to_image") else "video"
+    key = task if task in reg.defaults else "image" if task in ("text_to_image", "image_to_image") else "video"
     mid = reg.defaults[key]
     if task not in reg.model(mid).tasks:
         mid = next(m for m, spec in reg.models.items() if task in spec.tasks)
@@ -89,7 +100,8 @@ def generate_unavailable(task: Literal["edit", "inpaint", "outpaint", "upscale",
 def list_jobs(status: str | None = Query(None), limit: int = Query(50, ge=1, le=200),
               before: str | None = Query(None, description="ISO created_at cursor"),
               db: Session = Depends(get_db), _: Device = Depends(current_device)) -> dict:
-    q = select(Job).where(Job.kind == "generate").order_by(Job.created_at.desc()).limit(limit + 1)
+    q = (select(Job).where(Job.kind == "generate", Job.deleted_at.is_(None), Job.task != "prompt_expand")
+         .order_by(Job.created_at.desc()).limit(limit + 1))
     if status:
         statuses = status.split(",")
         q = q.where(Job.status.in_(statuses))
@@ -98,21 +110,36 @@ def list_jobs(status: str | None = Query(None), limit: int = Query(50, ge=1, le=
 
         q = q.where(Job.created_at < dt.datetime.fromisoformat(before))
     rows = db.scalars(q).all()
-    items = [job_dict(j, queue_position(db, j)) for j in rows[:limit]]
+    items = [_job_snapshot(db, j) for j in rows[:limit]]
     return {"items": items, "next_cursor": rows[limit - 1].created_at.isoformat() if len(rows) > limit else None}
 
 
-def _job(db: Session, job_id: str) -> Job:
+def _job(db: Session, job_id: str, deleted: bool = False) -> Job:
+    """A job by id. Deleted jobs are hidden unless `deleted` asks for one (to restore it)."""
     job = db.get(Job, job_id)
-    if not job:
+    if not job or bool(job.deleted_at) != deleted:
         raise ApiError("not_found", "job not found", 404)
     return job
 
 
+def _preview_path(job_id: str) -> Path:
+    return get_settings().media_path / "tmp" / "previews" / f"{job_id}.jpg"
+
+
+def _job_snapshot(db: Session, job: Job) -> dict:
+    snapshot = job_dict(job, queue_position(db, job))
+    if job.status not in TERMINAL and job.status != "queued":
+        try:
+            snapshot["preview_version"] = _preview_path(job.id).stat().st_mtime_ns // 1_000_000
+        except FileNotFoundError:
+            # Inference may not have produced a frame yet, or just removed its last one.
+            snapshot["preview_version"] = None
+    return snapshot
+
+
 @router.get("/jobs/{job_id}", response_model=JobOut)
 def get_job(job_id: str, db: Session = Depends(get_db), _: Device = Depends(current_device)) -> dict:
-    job = _job(db, job_id)
-    return job_dict(job, queue_position(db, job))
+    return _job_snapshot(db, _job(db, job_id))
 
 
 @router.post("/jobs/{job_id}/cancel", response_model=JobOut)
@@ -120,17 +147,91 @@ def cancel_job(job_id: str, db: Session = Depends(get_db), _: Device = Depends(c
     return job_dict(request_cancel(db, job_id))
 
 
+@router.delete("/jobs/{job_id}", response_model=JobDeleted)
+def delete_job(job_id: str, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    """Remove a finished job from the history and move what it made to the trash (recoverable)."""
+    job = _job(db, job_id)
+    if job.status not in TERMINAL:
+        raise ApiError("job_active", "Stop the job before deleting it.", 409)
+    made = list(job.result_media_ids or [])
+    for f in db.scalars(select(Film)).all():  # a film's step or picture: deleting it would break the film
+        used = json.dumps([f.storyboard_job_id, f.final_media_id, f.cast, f.scenes, f.settings])
+        if job.id in used or any(mid in used for mid in made):
+            raise ApiError("in_use", f"This belongs to the film “{f.title or f.idea[:40]}”. Delete the film "
+                           "instead.", 409)
+    # The job is kept but hidden, so Undo can bring it back. The files it trashes share its stamp, so a
+    # restore brings back exactly these and not ones the user had already deleted on their own.
+    stamp = dt.datetime.now(dt.UTC)
+    trashed = []
+    for mid in made:
+        m = db.get(Media, mid)
+        if m and not m.deleted_at:
+            soft_delete(m)
+            m.deleted_at = stamp
+            trashed.append(mid)
+    job.deleted_at = stamp
+    emit(db, "jobs", "job.deleted", job_id, media_ids=trashed)
+    audit(db, "job.deleted", device_id=dev.id, target=job_id, media=len(trashed))
+    return {"deleted": job_id, "media_trashed": trashed, "recoverable": True}
+
+
+@router.post("/jobs/{job_id}/restore", response_model=JobOut)
+def restore_job(job_id: str, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    """Undo a delete: the job comes back to the history and what the delete trashed comes back out of the trash."""
+    job = _job(db, job_id, deleted=True)
+    back = []
+    for mid in job.result_media_ids or []:
+        m = db.get(Media, mid)
+        if m and m.deleted_at and m.deleted_at == job.deleted_at:
+            restore(m)
+            back.append(mid)
+    job.deleted_at = None
+    out = job_dict(job, queue_position(db, job))
+    emit(db, "jobs", "job.restored", job_id, job=out, media_ids=back)
+    audit(db, "job.restored", device_id=dev.id, target=job_id, media=len(back))
+    return out
+
+
+class ExpandBody(BaseModel):
+    idea: str = Field(min_length=1, max_length=1500)
+    target: Literal["image", "video"]
+    input_media_id: str | None = Field(default=None, max_length=32)  # the picture being animated
+
+
+@router.post("/prompts/expand", status_code=202, response_model=JobRef)
+def expand_prompt(body: ExpandBody, db: Session = Depends(get_db), dev: Device = Depends(current_device),
+                  idempotency_key: str | None = Header(None, max_length=100)) -> dict:
+    """Turn a short idea into a full prompt with the uncensored prompt writer. Returns a text job: when it
+    completes, its ``output_text`` is the prompt. Sexual content involving minors or real, named people is
+    always refused (studio.prompts), here and again on the model's answer."""
+    if prompts.blocked(body.idea):
+        raise ApiError("blocked", "This can't be written: no sexual content involving minors or real, named "
+                       "people.", 422)
+    target = "animate" if body.input_media_id and body.target == "video" else body.target
+    job, _ = enqueue(
+        db, device_id=dev.id, task="prompt_expand", model_id=get_registry().defaults["prompt_expand"],
+        params={"prompt": prompts.request_text(body.idea, target), "seed": secrets.randbelow(2**31)},
+        input_media_ids=[body.input_media_id] if target == "animate" else [], idempotency_key=idempotency_key,
+        priority=5,  # a few seconds of text: don't wait behind long videos
+    )
+    return {"job": job_dict(job, queue_position(db, job))}
+
+
 @router.post("/jobs/{job_id}/retry", status_code=202, response_model=JobRef)
 def retry_job(job_id: str, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    _job(db, job_id)
     job = retry(db, job_id, dev.id)
     return {"job": job_dict(job, queue_position(db, job))}
 
 
 @router.get("/jobs/{job_id}/preview")
-def job_preview(job_id: str, _: Device = Depends(current_device)) -> FileResponse:
+def job_preview(job_id: str, db: Session = Depends(get_db), _: Device = Depends(current_device)) -> Response:
     if not job_id.isalnum():
         raise ApiError("not_found", "no preview", 404)
-    p = get_settings().media_path / "tmp" / "previews" / f"{job_id}.jpg"
-    if not p.exists():
+    if _job(db, job_id).status in TERMINAL:
         raise ApiError("not_found", "no preview available for this job right now", 404)
-    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    try:
+        frame = _preview_path(job_id).read_bytes()
+    except FileNotFoundError as e:
+        raise ApiError("not_found", "no preview available for this job right now", 404) from e
+    return Response(frame, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

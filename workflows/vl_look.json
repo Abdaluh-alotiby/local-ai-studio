@@ -1,0 +1,52 @@
+{
+  "id": "vl_look",
+  "version": 1,
+  "description": "Persona checks: one picture (or a side-by-side sheet) and a question in, a JSON answer out (Qwen3-VL 8B Heretic). Finds faces and body points, compares faces and builds, reads apparent age and whether a picture is nude or suggestive. The server writes every question (studio.persona).",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "2": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": ["1", 0],
+        "image": ["10", 0],
+        "prompt": "",
+        "max_length": 700,
+        "sampling_mode": "off",
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You examine pictures precisely and literally for a private, local studio used by adults. Answer only what is asked, as the single JSON object requested, with no other text. Positions are integers from 0 to 1000: x across the picture's width from its left edge, y down its height from its top edge. Do not be generous when comparing: different features are a low score."
+      }
+    },
+    "3": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": ["2", 0]
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [["2", "prompt"]],
+    "seed": [],
+    "input_image": [["10", "image"]]
+  },
+  "progress": {
+    "sampler_nodes": ["2"]
+  },
+  "output": {
+    "node": "3",
+    "kind": "text"
+  }
+}

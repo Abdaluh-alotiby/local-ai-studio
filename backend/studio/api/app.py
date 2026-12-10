@@ -19,14 +19,18 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic.json_schema import models_json_schema
 
-from studio import __version__, localauth
+from studio import __version__, accounts, localauth
 from studio.api import errors
 from studio.api.downloads import manager
 from studio.api.events import hub
+from studio.api.routes_accounts import router as accounts_router
 from studio.api.routes_auth import router as auth_router
+from studio.api.routes_films import router as films_router
 from studio.api.routes_jobs import router as jobs_router
 from studio.api.routes_media import router as media_router
 from studio.api.routes_models import router as models_router
+from studio.api.routes_personas import router as personas_router
+from studio.api.routes_pixel import router as pixel_router
 from studio.api.routes_presets import router as presets_router
 from studio.api.routes_system import router as system_router
 from studio.api.routes_ws import router as ws_router
@@ -35,13 +39,21 @@ from studio.config import get_settings
 from studio.db import init_db
 
 log = logging.getLogger("studio.api")
-STRICT_PATHS = {"/api/v1/auth/pair": 10, "/api/v1/auth/refresh": 30}
+STRICT_PATHS = {"/api/v1/auth/pair": 10, "/api/v1/auth/refresh": 30,
+                "/api/v1/account/login": 10, "/api/v1/account/register": 5,
+                "/api/v1/account/verify": 10, "/api/v1/account/resend": 5}
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     s = get_settings()
     s.ensure_dirs()
+    if s.account_mode:
+        accounts.initialize()
+        localauth.write_token()
+        log.info("account gateway ready; legacy inference routes disabled")
+        yield
+        return
     init_db()
     localauth.write_token()
     manager.recover()
@@ -58,6 +70,10 @@ def create_app() -> FastAPI:
         docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
     )
     errors.install(app)
+    if s.account_mode:
+        @app.get("/api/v1/health", tags=["system"])
+        def account_health() -> dict:
+            return {"status": "ok", "version": __version__, "auth_mode": "email"}
     if s.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_methods=["*"],
                            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Range"])
@@ -70,6 +86,31 @@ def create_app() -> FastAPI:
         request.state.request_id = rid[:64]
         ip = request.client.host if request.client else "?"
         path = request.url.path
+        if s.account_mode and request.method == "OPTIONS" and request.headers.get("origin") in s.cors_origins:
+            return await call_next(request)
+        if s.account_mode and request.url.scheme != "https" and ip not in ("127.0.0.1", "::1", "testclient"):
+            return JSONResponse({"error": {"code": "https_required", "message": "HTTPS required"}}, status_code=403)
+        if s.account_mode:
+            public = {"/api/v1/health", "/api/v1/account/register", "/api/v1/account/verify",
+                      "/api/v1/account/resend", "/api/v1/account/login", "/api/v1/account/refresh",
+                      "/api/v1/account/reviewers", "/api/docs", "/api/openapi.json"}
+            user = None
+            if path not in public:
+                bearer = request.headers.get("authorization", "")
+                user = accounts.account_for_token(bearer[7:].strip() if bearer.lower().startswith("bearer ") else "")
+                if not user:
+                    return JSONResponse({"error": {"code": "unauthorized", "message": "verified account required"}},
+                                        status_code=401)
+            if path.startswith("/api/v1/system/") and path not in (
+                    "/api/v1/system/info", "/api/v1/system/gpu", "/api/v1/system/memory",
+                    "/api/v1/system/version", "/api/v1/system/storage",
+                    "/api/v1/system/settings", "/api/v1/system/queue/pause",
+                    "/api/v1/system/queue/resume"):
+                return JSONResponse({"error": {"code": "forbidden", "message": "owner-only control"}}, status_code=403)
+            if request.method not in ("GET", "HEAD") and (path.startswith("/api/v1/models/") or
+                                                             path.startswith("/api/v1/downloads")):
+                return JSONResponse({"error": {"code": "forbidden", "message": "owner-only model control"}},
+                                    status_code=403)
         limit = STRICT_PATHS.get(path, s.rate_limit_per_minute)
         key = (ip, path if path in STRICT_PATHS else "*")
         nowt = time.monotonic()
@@ -84,7 +125,11 @@ def create_app() -> FastAPI:
             )
         q.append(nowt)
         t0 = time.monotonic()
-        response = await call_next(request)
+        if s.account_mode and user:
+            with accounts.scope(user["id"]):
+                response = await call_next(request)
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -93,7 +138,13 @@ def create_app() -> FastAPI:
                      (time.monotonic() - t0) * 1000, request.state.request_id)
         return response
 
-    for r in (system_router, auth_router, models_router, jobs_router, media_router, presets_router, ws_router):
+    if s.account_mode:
+        routes = (accounts_router, system_router, models_router, jobs_router, films_router, personas_router,
+                  media_router, presets_router, pixel_router)
+    else:
+        routes = (system_router, auth_router, models_router, jobs_router, films_router, personas_router,
+                  media_router, presets_router, pixel_router, ws_router)
+    for r in routes:
         app.include_router(r)
 
     def openapi_with_ws() -> dict:

@@ -21,6 +21,7 @@ const ICONS = {
   save: { ios: 'square.and.arrow.down', android: 'download' },
   download: { ios: 'arrow.down.circle', android: 'download' },
   trash: { ios: 'trash', android: 'delete' },
+  restore: { ios: 'arrow.uturn.backward', android: 'restore_from_trash' },
   close: { ios: 'xmark', android: 'close' },
   check: { ios: 'checkmark', android: 'check' },
   checkCircle: { ios: 'checkmark.circle.fill', android: 'check_circle' },
@@ -47,9 +48,16 @@ const ICONS = {
   minus: { ios: 'minus', android: 'remove' },
   animate: { ios: 'play.rectangle.on.rectangle', android: 'animation' },
   reimagine: { ios: 'paintbrush', android: 'brush' },
+  fix: { ios: 'bandage', android: 'healing' },
+  extend: { ios: 'forward.end', android: 'fast_forward' },
+  clothes: { ios: 'tshirt', android: 'checkroom' },
+  hanger: { ios: 'hanger', android: 'dry_cleaning' },
+  expandImage: { ios: 'arrow.up.left.and.arrow.down.right', android: 'open_in_full' },
+  person: { ios: 'person', android: 'person' },
   queue: { ios: 'list.bullet', android: 'list' },
   thermometer: { ios: 'thermometer.medium', android: 'thermostat' },
   photoAdd: { ios: 'photo.badge.plus', android: 'add_photo_alternate' },
+  place: { ios: 'building.columns', android: 'location_city' },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof ICONS;

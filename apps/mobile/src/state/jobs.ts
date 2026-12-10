@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { applyJobEvent, emptyHistory, recordStep, type StepHistory } from '@las/core';
+import { applyJobEvent, emptyHistory, isTerminal, recordStep, type StepHistory } from '@las/core';
 import type { Job, WsEvent } from '@las/types';
 
 export interface JobWarning { code: string; message: string; at: number }
@@ -23,7 +23,11 @@ export const useJobs = create<JobsState>((set, get) => ({
   upsert: (list) => {
     if (!list.length) return;
     const jobs = { ...get().jobs };
-    for (const j of list) jobs[j.id] = j;
+    for (const j of list) {
+      const prev = jobs[j.id];
+      if (prev && isTerminal(prev.status) && !isTerminal(j.status)) continue;
+      jobs[j.id] = j;
+    }
     set({ jobs });
   },
 

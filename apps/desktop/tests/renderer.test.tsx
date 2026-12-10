@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { Job } from '@las/types';
 
@@ -24,7 +24,12 @@ beforeAll(() => {
   setupI18n('en');
   (window as unknown as { las: unknown }).las = { startDrag: () => undefined, media: async () => ({ ok: true, data: true }) };
 });
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  act(() => useStudio.getState().set({ conn: null, previews: {}, screen: 'create' }));
+});
 
 describe('i18n', () => {
   it('Arabic has exactly the English keys', () => {
@@ -77,6 +82,35 @@ describe('JobCard', () => {
     act(() => useStudio.getState().set({ previews: { j1: 123 } }));
     const { container } = render(<JobCard job={job({})} />);
     expect(container.querySelector('img.preview')?.getAttribute('src')).toBe('las-media://job/j1/preview?t=123');
+  });
+
+  it('probes an account job preview and shows it once the image loads', () => {
+    const requests: string[] = [];
+    class PreviewProbe {
+      onload: (() => void) | null = null;
+      set src(url: string) { requests.push(url); this.onload?.(); }
+    }
+    vi.stubGlobal('Image', PreviewProbe);
+    vi.spyOn(Date, 'now').mockReturnValue(456);
+    act(() => useStudio.getState().set({
+      conn: { mode: 'local', status: 'connected', baseUrl: null, deviceId: null, accountMode: true,
+        sockets: { jobs: 'idle', downloads: 'idle', system: 'idle' } },
+    }));
+    const { container } = render(<JobCard job={job({})} big />);
+    expect(requests).toEqual(['las-media://job/j1/preview?t=456']);
+    expect(container.querySelector('img.preview')?.getAttribute('src')).toBe(requests[0]);
+  });
+
+  it('does not probe an account job before generation starts', () => {
+    const requests: string[] = [];
+    class PreviewProbe { set src(url: string) { requests.push(url); } }
+    vi.stubGlobal('Image', PreviewProbe);
+    act(() => useStudio.getState().set({
+      conn: { mode: 'local', status: 'connected', baseUrl: null, deviceId: null, accountMode: true,
+        sockets: { jobs: 'idle', downloads: 'idle', system: 'idle' } },
+    }));
+    render(<JobCard job={job({ status: 'queued', stage: 'queued' })} big />);
+    expect(requests).toEqual([]);
   });
 
   it('result thumbnails are draggable out of the app', () => {

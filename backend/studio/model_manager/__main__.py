@@ -89,12 +89,22 @@ def main() -> int:
     ap = argparse.ArgumentParser(prog="studio.model_manager")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
+    pd = sub.add_parser("pixel-download", help="install the native Canvas v2 and AnimGPT pixel models")
+    pd.add_argument("model", choices=("canvas", "anim", "all"), default="all", nargs="?")
     d = sub.add_parser("download")
     d.add_argument("models", nargs="+")
     d.add_argument("--yes", action="store_true", help="skip the confirmation prompt")
     args = ap.parse_args()
     if args.cmd == "list":
         return cmd_list()
+    if args.cmd == "pixel-download":
+        from studio.inference.pixel_runtime import setup
+
+        try:
+            return setup(get_settings(), args.model)
+        except RuntimeError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 2
     return cmd_download(args.models, args.yes)
 
 

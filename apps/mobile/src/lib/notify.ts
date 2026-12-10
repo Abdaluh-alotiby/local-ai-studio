@@ -30,7 +30,7 @@ export async function notifyJobFinished(job: Job): Promise<void> {
   const perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) return;
   const ok = job.status === 'completed';
-  const video = job.task === 'image_to_video' || job.task === 'text_to_video';
+  const video = job.task === 'image_to_video' || job.task === 'text_to_video' || job.task === 'video_extend';
   await Notifications.scheduleNotificationAsync({
     content: {
       title: ok ? (video ? i18n.t('notify.videoReady') : i18n.t('notify.imageReady')) : i18n.t('notify.failed'),

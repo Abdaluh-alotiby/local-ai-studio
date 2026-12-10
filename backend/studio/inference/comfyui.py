@@ -58,6 +58,11 @@ STAGE_BY_CLASS = {
 OOM_MARKERS = ("OutOfMemoryError", "out of memory", "Allocation on device", "CUBLAS_STATUS_ALLOC_FAILED")
 
 
+def _runtime_media_root(settings: Settings) -> Path:
+    """ComfyUI uses one staging area even while the worker processes a user-scoped job."""
+    return settings.media_dir or settings.data_dir / "media"
+
+
 def is_oom(exc_type: str | None, message: str | None) -> bool:
     text = f"{exc_type or ''} {message or ''}"
     return any(m.lower() in text.lower() for m in OOM_MARKERS)
@@ -84,13 +89,14 @@ class ComfyRuntime:
             "local_ai_studio:\n"
             f"  base_path: {root}\n"
             "  diffusion_models: diffusion_models\n  text_encoders: text_encoders\n  vae: vae\n"
-            "  loras: loras\n  upscale_models: upscale_models\n  checkpoints: checkpoints\n",
+            "  loras: loras\n  upscale_models: upscale_models\n  latent_upscale_models: latent_upscale_models\n"
+            "  checkpoints: checkpoints\n",
             encoding="utf-8",
         )
         return p
 
     def command(self) -> list[str]:
-        media = self.s.media_path
+        media = _runtime_media_root(self.s)
         return [
             str(self.python), "-u", "main.py",
             "--listen", self.s.comfy_host, "--port", str(self.s.comfy_port),
@@ -117,7 +123,7 @@ class ComfyRuntime:
             if not self.python.exists():
                 raise ProviderUnavailable(f"ComfyUI runtime not installed at {self.s.comfy_path}; run setup.ps1")
             for d in ("comfy_out", "comfy_in"):
-                (self.s.media_path / d).mkdir(parents=True, exist_ok=True)
+                (_runtime_media_root(self.s) / d).mkdir(parents=True, exist_ok=True)
             self.s.logs_path.mkdir(parents=True, exist_ok=True)
             log.info("starting ComfyUI: %s", " ".join(self.command()))
             out = self.log_file.open("ab")
@@ -334,19 +340,27 @@ class ComfyUIProvider:
                     raise ProviderError(d.get("exception_message", "execution error"), detail=d)
         return bool(status.get("completed"))
 
+    def _output_path(self, item: dict[str, Any]) -> Path:
+        out_root = (_runtime_media_root(self.s) / "comfy_out").resolve()
+        path = (out_root / item.get("subfolder", "") / item["filename"]).resolve()
+        if not path.is_relative_to(out_root) or not path.exists():
+            raise ProviderError(f"output file missing or outside output dir: {item}")
+        return path
+
     async def _outputs(self, prompt_id: str, req: RunRequest) -> list[OutputFile]:
         async with await self._http() as c:
             h = (await c.get(f"/history/{prompt_id}")).json()
         entry = h.get(prompt_id) or {}
         node_out = (entry.get("outputs") or {}).get(req.output_node) or {}
-        items = node_out.get("images") or node_out.get("videos") or node_out.get("gifs") or []
-        out_root = (self.s.media_path / "comfy_out").resolve()
+        if req.output_kind == "text":  # a PreviewAny node shows what a TextGenerate node wrote
+            texts = [t for t in node_out.get("text") or [] if isinstance(t, str) and t.strip()]
+            if not texts:
+                raise ProviderError("the language model finished without writing anything")
+            return [OutputFile(path=None, kind="text", text=texts[0])]
+        items =node_out.get("images") or node_out.get("videos") or node_out.get("gifs") or []
         files = []
         for it in items:
-            p = (out_root / it.get("subfolder", "") / it["filename"]).resolve()
-            if not p.is_relative_to(out_root) or not p.exists():
-                raise ProviderError(f"output file missing or outside output dir: {it}")
-            files.append(OutputFile(path=p, kind=req.output_kind, meta=it.get("metadata") or {}))
+            files.append(OutputFile(path=self._output_path(it), kind=req.output_kind, meta=it.get("metadata") or {}))
         if not files:
             raise ProviderError("workflow finished without producing an output")
         return files

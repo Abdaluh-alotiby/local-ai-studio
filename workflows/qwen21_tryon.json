@@ -1,0 +1,166 @@
+{
+  "id": "qwen21_tryon",
+  "version": 1,
+  "description": "Try-on: Qwen-Image 2.1 Edit dresses the person in picture 1 in the clothes from picture 2. Fixed server-side instruction; the client sends only the two images, steps and seed.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "11": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "14": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "prompt": "Dress the person from picture 1 in the clothing shown in picture 2. Replace only the clothes they are wearing that the new garment covers; the garment must fit their body and pose naturally, with realistic folds and shadows. Copy the garment from picture 2 exactly: its colors, fabric, pattern, logos, zipper, buttons, collar and cut. Keep everything else from picture 1 identical: the same person, face, hair, skin, body, pose, hands, the rest of their outfit, background, lighting and framing.",
+        "negative_prompt": "",
+        "resolution": 1536,
+        "vae": [
+          "4",
+          0
+        ],
+        "images.image_1": [
+          "10",
+          0
+        ],
+        "images.image_2": [
+          "11",
+          0
+        ]
+      }
+    },
+    "15": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "seed": 0,
+        "steps": 25,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "14",
+          0
+        ],
+        "negative": [
+          "14",
+          1
+        ],
+        "latent_image": [
+          "14",
+          2
+        ],
+        "denoise": 1.0
+      }
+    },
+    "16": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "15",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "17": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "16",
+          0
+        ],
+        "filename_prefix": "las/tryon"
+      }
+    }
+  },
+  "bindings": {
+    "seed": [
+      [
+        "15",
+        "seed"
+      ]
+    ],
+    "steps": [
+      [
+        "15",
+        "steps"
+      ]
+    ],
+    "input_image": [
+      [
+        "10",
+        "image"
+      ]
+    ],
+    "input_image_2": [
+      [
+        "11",
+        "image"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "17",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "15"
+    ]
+  },
+  "output": {
+    "node": "17",
+    "kind": "image"
+  }
+}

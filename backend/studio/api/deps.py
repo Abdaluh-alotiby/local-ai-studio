@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from studio import localauth
 from studio.api.errors import ApiError
 from studio.auth import authenticate
-from studio.db import Device, _factory
+from studio.config import get_settings
+from studio.db import Device, account_factory
 
 
 def get_db() -> Iterator[Session]:
-    sess = _factory()()
+    sess = account_factory()()
     try:
         yield sess
         sess.commit()
@@ -62,7 +63,14 @@ def current_device(
     authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> Device:
-    dev = authenticate(db, bearer(authorization))
+    if get_settings().account_mode:
+        from studio.accounts import active_user
+        user_id = active_user.get()
+        dev = db.get(Device, user_id) if user_id else None
+        if not dev:
+            raise ApiError("unauthorized", "verified account required", 401)
+    else:
+        dev = authenticate(db, bearer(authorization))
     request.state.device_id = dev.id
     return dev
 

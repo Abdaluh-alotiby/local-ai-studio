@@ -73,7 +73,11 @@ export class MockBackend {
       return json(200, { code: 'ABCD-2345', expires_at: new Date(Date.now() + 300_000).toISOString(), urls: [`http://127.0.0.1:${this.port}`],
         qr_uri: 'localaistudio://pair?c=ABCD-2345&u=aHR0cDovLzEyNy4wLjAuMTo4NDIw' });
     }
-    if (m === 'GET /api/v1/models') return json(200, { items: [fixtures.model], defaults: { image: fixtures.model.id } });
+    if (m === 'GET /api/v1/models') {
+      const expand = { ...fixtures.model, id: 'minimax-h3-image-expand', name: 'Expand Image',
+        tasks: ['image_expand'], is_default: false, capabilities: null };
+      return json(200, { items: [fixtures.model, expand], defaults: { image: fixtures.model.id } });
+    }
     if (m === 'GET /api/v1/downloads') return json(200, { items: [] });
     if (m === 'GET /api/v1/system/storage') return json(200, { models: { path: 'D:/models', free_gb: 500, total_gb: 1000 } });
     if (m === 'GET /api/v1/system/settings') return json(200, { idle_unload_minutes: 10, queue_paused: this.queuePaused });

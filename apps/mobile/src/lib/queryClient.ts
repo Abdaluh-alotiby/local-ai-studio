@@ -30,4 +30,8 @@ export const qk = {
   devices: ['devices'] as const,
   storage: ['storage'] as const,
   logs: (source: string) => ['logs', source] as const,
+  films: ['films'] as const,
+  film: (id: string) => ['films', id] as const,
+  personas: ['personas'] as const,
+  persona: (id: string) => ['personas', id] as const,
 };

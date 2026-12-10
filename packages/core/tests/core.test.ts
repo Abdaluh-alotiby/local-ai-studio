@@ -3,7 +3,7 @@ import type { Capabilities, Job, WsEvent } from '@las/types';
 import {
   ASPECT_RATIOS, DURATION_PRESETS, RESOLUTION_PRESETS, SeqTracker, applyCameraMove, applyJobEvent, aspectOf,
   canCancel, canRetry, decodeBase64Url, emptyHistory, estimateSamplingRemaining, formatBytes, formatDuration,
-  framesForDuration, isHeldByPause, normalizePairingCode, normalizeServerUrl, parsePairingUri, progressView, recordStep,
+  frameChoices, framesForDuration, isHeldByPause, nearestChoice, normalizePairingCode, normalizeServerUrl, parsePairingUri, progressView, recordStep,
   secondsForFrames, sizeForAspect, sizeForResolution,
 } from '../src';
 import wan5b from './fixtures/caps-wan2.2-ti2v-5b.json';
@@ -57,6 +57,11 @@ describe('jobs', () => {
     expect(jobs.j1).toMatchObject({ status: 'generating', progress: 0.5, step: 6 });
     const same = applyJobEvent(jobs, ev(3, 'job.preview', { url: '/x' }));
     expect(same).toBe(jobs);
+    const gone = applyJobEvent(jobs, ev(4, 'job.deleted', { media_ids: ['m1'] }));
+    expect(gone.j1).toBeUndefined();
+    expect(applyJobEvent(gone, ev(5, 'job.deleted', {}))).toBe(gone); // already gone: unchanged
+    const back = applyJobEvent(gone, ev(6, 'job.restored', { job: jobs.j1, media_ids: ['m1'] })); // Undo
+    expect(back.j1).toEqual(jobs.j1);
   });
 
   it('estimates remaining sampling time from measured steps only', () => {
@@ -115,6 +120,21 @@ describe('sizing', () => {
     expect(framesForDuration(5, 16, f14)).toMatchObject({ preset: 81, supported: true });
     expect(secondsForFrames(121, 24)).toBe(5);
   });
+
+  it('lists every length a model accepts as slider stops', () => {
+    const f14 = W14.tasks.image_to_video!.params.frames!;
+    const stops14 = frameChoices(f14);
+    expect(stops14[0]).toBe(f14.min);
+    expect(stops14.at(-1)).toBe(81);
+    expect(stops14.every((v) => (v - 1) % 4 === 0)).toBe(true);
+    const ltx = frameChoices({ type: 'int', min: 49, max: 241, frames_rule: '8n+1' } as never);
+    expect([ltx[0], ltx[1], ltx.at(-1), ltx.length]).toEqual([49, 57, 241, 25]);
+    const h3 = frameChoices({ type: 'int', min: 22, max: 362, frames_rule: '17n+5' });
+    expect([h3[0], h3[1], h3.at(-1), h3.length]).toEqual([22, 39, 362, 21]);
+    expect(secondsForFrames(h3.at(-1)!, 24)).toBeCloseTo(15, 1);
+    expect(h3[nearestChoice(h3, 241)]).toBe(243);
+    expect(ltx[nearestChoice(ltx, 121)]).toBe(121);
+  });
 });
 
 describe('camera', () => {
@@ -159,6 +179,8 @@ describe('pairing', () => {
     expect(normalizePairingCode(' abcd-2345 ')).toBe('ABCD2345');
     expect(normalizeServerUrl('192.168.1.20')).toBe('http://192.168.1.20:8420');
     expect(normalizeServerUrl('http://studio-pc:9000/')).toBe('http://studio-pc:9000');
+    expect(normalizeServerUrl('https://studio.tailnet.ts.net')).toBe('https://studio.tailnet.ts.net');
+    expect(normalizeServerUrl('https://studio.tailnet.ts.net:8443')).toBe('https://studio.tailnet.ts.net:8443');
     expect(normalizeServerUrl('ftp://x')).toBeNull();
     expect(normalizeServerUrl('http://a/b')).toBeNull();
   });

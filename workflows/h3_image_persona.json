@@ -1,0 +1,100 @@
+{
+  "id": "h3_image_persona",
+  "version": 1,
+  "description": "Persona picture: MiniMax H3-Image edit with 1 to 4 reference pictures (image_1 the face, image_2 the body, then the outfit and the place), each <Picture N> for the Qwen3-VL text encoder and a reference latent for the DiT. The output size is set by the server. Empty picture slots are removed. Distilled 6-step Euler, CFG 1.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+      }
+    },
+    "4": {"class_type": "LoadImage", "inputs": {"image": ""}},
+    "11": {"class_type": "LoadImage", "inputs": {"image": ""}},
+    "12": {"class_type": "LoadImage", "inputs": {"image": ""}},
+    "13": {"class_type": "LoadImage", "inputs": {"image": ""}},
+    "5": {
+      "class_type": "MiniMaxH3ImageConditioning",
+      "inputs": {
+        "clip": ["2", 0],
+        "vae": ["3", 0],
+        "prompt": "",
+        "width": 1024,
+        "height": 1536,
+        "images.image_1": ["4", 0],
+        "images.image_2": ["11", 0],
+        "images.image_3": ["12", 0],
+        "images.image_4": ["13", 0]
+      }
+    },
+    "6": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": ["5", 0]
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": ["1", 0],
+        "positive": ["5", 0],
+        "negative": ["6", 0],
+        "latent_image": ["5", 1],
+        "seed": 0,
+        "steps": 6,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["7", 0],
+        "vae": ["3", 0]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["8", 0],
+        "filename_prefix": "las/img"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [["5", "prompt"]],
+    "width": [["5", "width"]],
+    "height": [["5", "height"]],
+    "input_image": [["4", "image"]],
+    "input_image_2": [["11", "image"]],
+    "input_image_3": [["12", "image"]],
+    "input_image_4": [["13", "image"]],
+    "seed": [["7", "seed"]],
+    "steps": [["7", "steps"]],
+    "filename_prefix": [["9", "filename_prefix"]]
+  },
+  "progress": {
+    "sampler_nodes": ["7"]
+  },
+  "output": {
+    "node": "9",
+    "kind": "image"
+  }
+}

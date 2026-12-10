@@ -7,22 +7,22 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, newIdempotencyKey } from '@las/api-client';
 import {
-  ASPECT_RATIOS, CAMERA_MOVES, DURATION_PRESETS, RESOLUTION_PRESETS, applyCameraMove, cleanParams,
-  framesForDuration, resolveDefaults, secondsForFrames, sizeForAspect, sizeForResolution, specsFor, validateParams,
+  ASPECT_RATIOS, CAMERA_MOVES, RESOLUTION_PRESETS, applyCameraMove, cleanParams,
+  frameChoices, framesForDuration, isGenerationModel, isTryOnModel, nearestChoice, resolveDefaults, secondsForFrames, sizeForAspect, sizeForResolution, specsFor, validateParams,
+  waitForJob,
   type AspectRatio, type CameraMoveId, type ParamErrors, type Params,
 } from '@las/core';
 import type { Capabilities, Media, Model, ParamSpec, Task } from '@las/types';
 
 import { AuthImage } from '@/components/AuthImage';
-import { Icon } from '@/components/Icon';
 import { Screen } from '@/components/Screen';
 import {
-  Banner, Button, Card, Chip, EmptyState, Field, IconButton, Row, Section, Segmented, Stepper, Text,
+  Banner, Button, Card, Chip, EmptyState, Field, IconButton, Row, Section, Segmented, Slider, Stepper, Text,
 } from '@/components/ui';
 import { errorMessage } from '@/i18n';
 import { api } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
-import { pickImage, uploadPicked, type PickedImage } from '@/lib/media';
+import { pickImage, pickVideo, uploadPicked, uploadPickedVideo, type PickedImage } from '@/lib/media';
 import { ensureNotificationPermission } from '@/lib/notify';
 import { qk } from '@/lib/queryClient';
 import { useJobs } from '@/state/jobs';
@@ -32,7 +32,9 @@ import { useTheme } from '@/theme';
 
 type Mode = 'image' | 'video';
 
-function chooseTask(caps: Capabilities, mode: Mode, hasInput: boolean): Task | null {
+type CreateTask = 'text_to_image' | 'image_to_image' | 'image_to_video' | 'text_to_video' | 'video_to_video';
+
+function chooseTask(caps: Capabilities, mode: Mode, hasInput: boolean): CreateTask | null {
   const has = (t: Task) => !!caps.tasks[t];
   if (mode === 'image') return hasInput ? (has('image_to_image') ? 'image_to_image' : null) : has('text_to_image') ? 'text_to_image' : null;
   return hasInput ? (has('image_to_video') ? 'image_to_video' : null) : has('text_to_video') ? 'text_to_video' : null;
@@ -44,11 +46,12 @@ export default function Create() {
   const { t } = useTranslation();
   const { c, radii } = useTheme();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ mode?: string; input?: string; from?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; input?: string; from?: string; edit?: string }>();
   const lastModel = usePrefs((s) => s.lastModel);
   const notifyPref = usePrefs((s) => s.notifyOnComplete);
 
   const [mode, setMode] = useState<Mode>(params.mode === 'video' ? 'video' : 'image');
+  const [videoEdit, setVideoEdit] = useState(params.edit === 'video');
   const [modelId, setModelId] = useState<string | null>(null);
   const [input, setInput] = useState<Media | null>(null);
   const [localInput, setLocalInput] = useState<PickedImage | null>(null);
@@ -78,14 +81,15 @@ export default function Create() {
   }
   useEffect(() => {
     if (!params.input) return;
-    void api.mediaItem(params.input).then((m) => { setInput(m); setLocalInput(null); setAspect('auto'); })
+    void api.mediaItem(params.input).then((m) => { setInput(m); setVideoEdit(m.kind === 'video'); setLocalInput(null); setAspect('auto'); })
       .catch((e: unknown) => toast(errorMessage(e), 'error'));
   }, [params.input]);
   useEffect(() => {
     if (!params.from) return;
     void api.job(params.from).then(async (j) => {
       const p = j.params as Params;
-      setMode(j.task === 'image_to_video' || j.task === 'text_to_video' ? 'video' : 'image');
+      setMode(j.task === 'image_to_video' || j.task === 'text_to_video' || j.task === 'video_to_video' ? 'video' : 'image');
+      setVideoEdit(j.task === 'video_to_video');
       setModelId(j.model_id);
       setPrompt(String(p.prompt ?? ''));
       setNegative(String(p.negative_prompt ?? ''));
@@ -97,14 +101,37 @@ export default function Create() {
   }, [params.from]);
 
   const models = useQuery({ queryKey: qk.models, queryFn: () => api.models() });
+
+  // The prompt writer: the text in the box is the idea; the full prompt replaces it (Undo puts it back).
+  const writer = (models.data?.items ?? []).find((x) => x.tasks.includes('prompt_expand'));
+  const [writing, setWriting] = useState(false);
+  const writePrompt = async () => {
+    const idea = prompt.trim();
+    if (!idea || writing) return;
+    setWriting(true);
+    haptics.tap();
+    try {
+      const { job } = await api.expandPrompt({ idea, target: mode, ...(mode === 'video' && input?.kind === 'image' ? { input_media_id: input.id } : {}) });
+      const done = await waitForJob((id) => api.job(id), job.id);
+      const before = prompt;
+      setPrompt(done.output_text ?? before);
+      haptics.success();
+      toast(t('create.written'), 'success', { label: t('common.undo'), onPress: () => setPrompt(before) });
+    } catch (e) { toast(errorMessage(e), 'error'); } finally { setWriting(false); }
+  };
   const installed = useMemo(
-    () => (models.data?.items ?? []).filter((m) => m.kind === mode && m.installed && m.capabilities), [models.data, mode],
+    () => (models.data?.items ?? []).filter((m) => m.kind === mode && m.installed && m.capabilities &&
+      (videoEdit ? m.tasks.includes('video_to_video') : isGenerationModel(m))),
+    [models.data, mode, videoEdit],
   );
+  const canTryOn = (models.data?.items ?? []).some((m) => m.installed && isTryOnModel(m));
+  const canFilm = (models.data?.items ?? []).some((m) => m.installed && m.id === 'film-director');
   const model: Model | undefined = installed.find((m) => m.id === modelId)
     ?? installed.find((m) => m.id === lastModel[mode]) ?? installed.find((m) => m.is_default) ?? installed[0];
   const caps = model?.capabilities ?? null;
   const hasInput = !!input || !!localInput;
-  const task = caps ? chooseTask(caps, mode, hasInput) : null;
+  const task = caps ? videoEdit ? input?.kind === 'video' && caps.tasks.video_to_video ? 'video_to_video' : null
+    : chooseTask(caps, mode, hasInput) : null;
   const specs: Record<string, ParamSpec> = caps && task ? specsFor(caps, task) : {};
   const presetIds = Object.keys(caps?.presets ?? {});
   const activePreset = preset && presetIds.includes(preset) ? preset : presetIds.includes('balanced') ? 'balanced' : (presetIds[0] ?? null);
@@ -132,13 +159,14 @@ export default function Create() {
   // With "match image" and no explicit resolution the server fits the preset's pixel budget to the input's aspect.
   const fps = Number(base.fps ?? specs.fps?.default ?? 24);
   const frames = mode === 'video' && duration && specs.frames ? framesForDuration(duration, fps, specs.frames).preset : null;
+  const stops = specs.frames ? frameChoices(specs.frames) : [];
 
   const finalPrompt = mode === 'video' && move ? applyCameraMove(prompt, move) : prompt;
   const raw: Params = {
     ...overrides,
     prompt: finalPrompt,
     ...(negative.trim() && caps?.supports_negative_prompt ? { negative_prompt: negative } : {}),
-    ...(size ?? {}),
+    ...(videoEdit ? {} : size ?? {}),
     ...(frames ? { frames } : {}),
     ...(specs.batch_size && count > 1 ? { batch_size: count } : {}),
     ...(seedMode === 'fixed' ? { seed: seed === '' ? '' : Number(seed) } : {}),
@@ -160,10 +188,24 @@ export default function Create() {
       setInput(await uploadPicked(picked));
     } catch (e) {
       setLocalInput(null);
+      // The toast is deliberately plain; keep the real cause (and what was picked) in the dev log.
+      console.warn('upload failed', { type: picked.type, name: picked.name, size: `${picked.width}x${picked.height}`,
+        error: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
       toast(errorMessage(e), 'error');
     } finally {
       setUploading(false);
     }
+  }
+
+  async function chooseVideo() {
+    const picked = await pickVideo();
+    if (!picked) return;
+    setLocalInput(picked);
+    setInput(null);
+    setUploading(true);
+    try { setInput(await uploadPickedVideo(picked)); }
+    catch (e) { setLocalInput(null); toast(errorMessage(e), 'error'); }
+    finally { setUploading(false); }
   }
 
   async function submit() {
@@ -196,9 +238,21 @@ export default function Create() {
 
   // ---- render --------------------------------------------------------------------------------
   const modeSwitch = (
-    <Segmented<Mode> value={mode} onChange={(m) => { setMode(m); setModelId(null); setResolution(null); setDuration(null); setAspect('auto'); resetServerErrors(); }}
+    <Segmented<Mode> value={mode} onChange={(m) => { setMode(m); setVideoEdit(false); if (videoEdit) { setInput(null); setLocalInput(null); } setModelId(null); setResolution(null); setDuration(null); setAspect('auto'); resetServerErrors(); }}
       options={[{ value: 'image', label: t('create.image'), icon: 'image' }, { value: 'video', label: t('create.video'), icon: 'video' }]} />
   );
+  const editVideoSwitch = mode === 'video' ? (
+    <Chip label={t('create.editVideo')} selected={videoEdit} onPress={() => {
+      setVideoEdit(!videoEdit);
+      setInput(null);
+      setLocalInput(null);
+      setModelId(null);
+      setDuration(null);
+      setResolution(null);
+      setAspect('auto');
+      resetServerErrors();
+    }} />
+  ) : null;
 
   if (models.isLoading) {
     return <Screen title={t('tabs.create')}>{modeSwitch}<ActivityIndicator color={c.textSecondary} /></Screen>;
@@ -207,6 +261,7 @@ export default function Create() {
     return (
       <Screen title={t('tabs.create')}>
         {modeSwitch}
+        {editVideoSwitch}
         <EmptyState icon="models" title={t('create.noModels', { kind: t(mode === 'image' ? 'create.image' : 'create.video').toLowerCase() })}
           body={t('create.installHint')} action={<Button title={t('create.openModels')} onPress={() => router.push('/models')} />} />
       </Screen>
@@ -215,7 +270,7 @@ export default function Create() {
 
   const preview = input ? <AuthImage path={input.urls.thumbnail} style={{ width: 88, height: 88 }} contentFit="cover" />
     : localInput ? <Image source={{ uri: localInput.uri }} style={{ width: 88, height: 88 }} contentFit="cover" /> : null;
-  const showAspect = mode === 'image' || !hasInput || resolution !== null;
+  const showAspect = !videoEdit && (mode === 'image' || !hasInput || resolution !== null);
   const stepsSpec = specs.steps;
   const cfgSpec = specs.cfg;
   const denoiseSpec = specs.denoise;
@@ -227,6 +282,13 @@ export default function Create() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen title={t('tabs.create')}>
         {modeSwitch}
+        {editVideoSwitch}
+        {mode === 'image' && canTryOn ? (
+          <Button variant="secondary" icon="clothes" title={t('tryon.open')} onPress={() => router.push('/tryon')} />
+        ) : null}
+        {mode === 'video' && canFilm ? (
+          <Button variant="secondary" icon="video" title={t('film.open')} onPress={() => router.push('/films')} />
+        ) : null}
 
         {installed.length > 1 ? (
           <Section title={t('create.model')}>
@@ -239,7 +301,7 @@ export default function Create() {
           </Section>
         ) : null}
 
-        <Section title={t('create.input')}>
+        <Section title={t(videoEdit ? 'create.chooseVideo' : 'create.input')}>
           {hasInput ? (
             <Card style={{ padding: 10 }}>
               <Row gap={12}>
@@ -254,13 +316,15 @@ export default function Create() {
             </Card>
           ) : (
             <View style={{ gap: 8 }}>
-              <Row gap={8}>
+              {videoEdit ? <Button variant="secondary" icon="video" title={t('create.chooseVideo')}
+                onPress={() => void chooseVideo()} /> : <Row gap={8}>
                 <Button style={{ flex: 1 }} variant="secondary" icon="photoAdd" title={t('create.library')} onPress={() => void choose('library')} />
                 <Button style={{ flex: 1 }} variant="secondary" icon="camera" title={t('create.camera')} onPress={() => void choose('camera')} />
-              </Row>
+              </Row>}
               <Button variant="ghost" compact icon="gallery" title={t('create.fromGallery')}
-                onPress={() => router.push({ pathname: '/gallery', params: { pick: mode } })} />
-              {mode === 'video' && caps && !caps.tasks.text_to_video ? <Text variant="caption" tone="warning">{t('create.needsImage')}</Text>
+                onPress={() => router.push({ pathname: '/gallery', params: { pick: videoEdit ? 'edit-video' : mode } })} />
+              {videoEdit ? <Text variant="caption" tone="tertiary">{t('create.editVideoHint')}</Text>
+                : mode === 'video' && caps && !caps.tasks.text_to_video ? <Text variant="caption" tone="warning">{t('create.needsImage')}</Text>
                 : mode === 'video' ? <Text variant="caption" tone="tertiary">{t('create.textToVideo')}</Text> : null}
             </View>
           )}
@@ -271,6 +335,10 @@ export default function Create() {
             placeholder={task === 'text_to_image' ? t('create.promptImage') : mode === 'video' ? t('create.promptVideo') : t('create.promptOptional')}
             style={{ minHeight: 96, textAlignVertical: 'top' }} error={errText('prompt')}
             hint={prompt.length > 3500 ? `${prompt.length} / 4000` : undefined} />
+          <Button compact variant="ghost" icon="sparkles" loading={writing} disabled={!prompt.trim() || !writer?.installed}
+            title={writing ? t('create.writing') : t('create.write')} onPress={() => void writePrompt()}
+            accessibilityHint={writer?.installed ? t('create.writeHint') : t('create.writerMissing')} style={{ alignSelf: 'flex-start' }} />
+          {writer && !writer.installed ? <Text variant="caption" tone="secondary">{t('create.writerMissing')}</Text> : null}
           {caps?.supports_negative_prompt ? (
             <Field value={negative} onChangeText={setNegative} placeholder={t('create.negativeHint')} label={t('create.negative')}
               error={errText('negative_prompt')} />
@@ -288,22 +356,19 @@ export default function Create() {
           </Section>
         ) : null}
 
-        {mode === 'video' && specs.frames ? (
+        {mode === 'video' && !videoEdit && stops.length > 1 ? (
           <Section title={t('create.duration')}>
-            <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              <Chip label={`${secondsForFrames(Number(base.frames ?? 0), fps).toFixed(1)} s`}
-                hint={t(`create.presets.${activePreset ?? 'balanced'}` as 'create.presets.draft', { defaultValue: activePreset ?? '' })}
-                selected={duration === null} onPress={() => setDuration(null)} />
-              {DURATION_PRESETS.map((d) => {
-                const r = framesForDuration(d.seconds, fps, specs.frames!);
-                return <Chip key={d.id} label={`${d.seconds} s`} selected={duration === d.seconds} disabled={!r.supported}
-                  hint={r.supported ? undefined : t('create.tooLong')} onPress={() => setDuration(d.seconds)} />;
-              })}
-            </Row>
+            {/* Stops are exactly the lengths this model accepts, so the range follows the selected model. */}
+            <Slider label={t('create.duration')} count={stops.length}
+              index={nearestChoice(stops, frames ?? Number(base.frames ?? stops[0]))}
+              onChange={(i) => setDuration(secondsForFrames(stops[i]!, fps))}
+              format={(i) => `${secondsForFrames(stops[i]!, fps).toFixed(1)} s`}
+              startLabel={`${secondsForFrames(stops[0]!, fps).toFixed(1)} s`}
+              endLabel={t('create.maxLength', { seconds: secondsForFrames(stops.at(-1)!, fps).toFixed(1) })} />
           </Section>
         ) : null}
 
-        {mode === 'video' && wSpec && hSpec ? (
+        {mode === 'video' && !videoEdit && wSpec && hSpec ? (
           <Section title={t('create.resolution')}>
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
               <Chip label={t(`create.presets.${activePreset ?? 'balanced'}` as 'create.presets.draft', { defaultValue: activePreset ?? '' })}
@@ -326,6 +391,13 @@ export default function Create() {
             </ScrollView>
           </Section>
         ) : null}
+
+        {videoEdit && specs.strength ? <Section title={t('create.editStrength')}>
+          <Stepper label={t('create.editStrength')} value={Number(overrides.strength ?? base.strength ?? 0.6)}
+            min={Number(specs.strength.min ?? 0.2)} max={Number(specs.strength.max ?? 0.85)}
+            step={Number(specs.strength.step ?? 0.05)} format={(v) => `${Math.round(v * 100)}%`}
+            onChange={(v) => setOverrides({ ...overrides, strength: v })} error={errText('strength')} />
+        </Section> : null}
 
         {mode === 'video' ? (
           <Section title={t('create.motion')}>
@@ -390,9 +462,9 @@ export default function Create() {
         paddingBottom: Platform.OS === 'ios' ? 10 : insets.bottom + 10, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.border, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Text variant="caption" tone="secondary">
-            {shownW && shownH ? t('create.sizeInfo', { width: shownW, height: shownH }) : t('create.matchImage')}
+            {videoEdit ? t('create.editVideo') : shownW && shownH ? t('create.sizeInfo', { width: shownW, height: shownH }) : t('create.matchImage')}
           </Text>
-          {mode === 'video' && effFrames ? (
+          {mode === 'video' && !videoEdit && effFrames ? (
             <Text variant="caption" tone="secondary">
               {t('create.framesInfo', { frames: effFrames, seconds: secondsForFrames(effFrames, fps).toFixed(1), fps })}
             </Text>

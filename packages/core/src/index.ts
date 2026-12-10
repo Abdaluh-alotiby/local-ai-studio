@@ -4,3 +4,5 @@ export * from './sizing';
 export * from './camera';
 export * from './format';
 export * from './pairing';
+export * from './pixel';
+export * from './expand';

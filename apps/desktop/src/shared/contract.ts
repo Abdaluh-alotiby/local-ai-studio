@@ -55,7 +55,21 @@ export const body: V = (x) => {
  * absent: only the main process uses them.
  */
 export const API_METHODS = {
+  pixelProjects: [],
+  pixelRuntime: [],
+  createPixelProject: [str(100)],
+  openPixelProject: [seg],
+  savePixelProject: [seg, (x: unknown) => {
+    if (!isPlain(x)) return false;
+    try { return JSON.stringify(x).length <= 12_002_000; } catch { return false; }
+  }],
+  pixelJobs: [seg],
+  generatePixel: [seg, body],
+  retryPixelJob: [seg, seg],
+  pixelCandidate: [seg, seg, seg],
+  exportPixel: [seg, opt(seg)],
   health: [],
+  deleteAccount: [],
   me: [],
   devices: [],
   revoke: [seg],
@@ -89,11 +103,16 @@ export const API_METHODS = {
   job: [seg],
   cancelJob: [seg],
   retryJob: [seg],
+  deleteJob: [seg],
+  restoreJob: [seg],
+  expandPrompt: [body],
   media: [opt(query)],
   mediaItem: [seg],
   patchMedia: [seg, body],
   deleteMedia: [seg],
   batchDelete: [arrayOf(seg, 500)],
+  restoreMedia: [arrayOf(seg, 500)],
+  purgeMedia: [arrayOf(seg, 500)],
   collections: [],
   createCollection: [str(100)],
   addToCollection: [seg, arrayOf(seg, 500)],
@@ -103,6 +122,29 @@ export const API_METHODS = {
   createPreset: [body],
   patchPreset: [seg, body],
   deletePreset: [seg],
+  createFilm: [body],
+  films: [],
+  film: [seg],
+  editFilm: [seg, body],
+  rewriteStoryboard: [seg],
+  makeFilmFrames: [seg],
+  makeFilmVideos: [seg],
+  redoScene: [seg, seg, oneOf('frame', 'video')],
+  retryFilm: [seg],
+  cancelFilm: [seg],
+  deleteFilm: [seg],
+  createPersona: [body],
+  personas: [],
+  persona: [seg],
+  editPersona: [seg, body],
+  choosePersonaFace: [seg, seg],
+  morePersonaFaces: [seg],
+  rebuildPersona: [seg],
+  personaPictures: [seg, body],
+  personaClip: [seg, body],
+  redoPersonaShot: [seg, seg],
+  removePersonaShot: [seg, seg],
+  deletePersona: [seg],
 } as const satisfies Record<string, readonly V[]>;
 
 export type ApiMethod = keyof typeof API_METHODS;
@@ -118,11 +160,15 @@ export function validApiCall(msg: unknown): msg is { method: ApiMethod; args: un
 // ---- uploads ------------------------------------------------------------------------------------
 export const UPLOAD_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+export const VIDEO_UPLOAD_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const;
+export const MAX_VIDEO_UPLOAD_BYTES = 200 * 1024 * 1024;
 
-export interface UploadMsg { name: string; type: (typeof UPLOAD_TYPES)[number]; data: Uint8Array }
+export interface UploadMsg { name: string; type: (typeof UPLOAD_TYPES)[number] | (typeof VIDEO_UPLOAD_TYPES)[number]; data: Uint8Array }
 export function validUpload(msg: unknown): msg is UploadMsg {
-  return isPlain(msg) && str(200)(msg.name) && oneOf(...UPLOAD_TYPES)(msg.type) && msg.data instanceof Uint8Array &&
-    msg.data.byteLength > 0 && msg.data.byteLength <= MAX_UPLOAD_BYTES;
+  return isPlain(msg) && str(200)(msg.name) && typeof msg.type === 'string' && msg.data instanceof Uint8Array &&
+    msg.data.byteLength > 0 && ((UPLOAD_TYPES as readonly string[]).includes(msg.type)
+      ? msg.data.byteLength <= MAX_UPLOAD_BYTES
+      : (VIDEO_UPLOAD_TYPES as readonly string[]).includes(msg.type) && msg.data.byteLength <= MAX_VIDEO_UPLOAD_BYTES);
 }
 
 // ---- backend control ----------------------------------------------------------------------------
@@ -143,12 +189,19 @@ export type ConnMsg =
   | { action: 'status' }
   | { action: 'useLocal' }
   | { action: 'forget' }
-  | { action: 'pair'; url: string; code: string };
+  | { action: 'pair'; url: string; code: string }
+  | { action: 'accountRegister' | 'accountResend' | 'accountLogin'; url: string; email: string; password: string }
+  | { action: 'accountVerify'; url: string; email: string; code: string };
 export function validConn(msg: unknown): msg is ConnMsg {
   if (!isPlain(msg)) return false;
   switch (msg.action) {
     case 'status': case 'useLocal': case 'forget': return Object.keys(msg).length === 1;
     case 'pair': return Object.keys(msg).length === 3 && serverUrl(msg.url) && pairCode(msg.code);
+    case 'accountRegister': case 'accountResend': case 'accountLogin':
+      return Object.keys(msg).length === 4 && serverUrl(msg.url) && str(255)(msg.email) &&
+        typeof msg.password === 'string' && msg.password.length >= 8 && msg.password.length <= 256;
+    case 'accountVerify': return Object.keys(msg).length === 4 && serverUrl(msg.url) &&
+      str(255)(msg.email) && /^\d{6}$/.test(String(msg.code));
     default: return false;
   }
 }
@@ -159,6 +212,7 @@ export interface ConnState {
   status: ConnStatus;
   baseUrl: string | null;
   deviceId: string | null;
+  accountMode?: boolean;
   sockets: Record<'jobs' | 'downloads' | 'system', string>;
   error?: { code: string; message: string } | null;
 }

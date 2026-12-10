@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     logs_dir: Path | None = None
     db_path: Path | None = None
     comfy_dir: Path | None = None
+    pixel_python: Path | None = None
     registry_path: Path = REPO_ROOT / "models" / "registry.yaml"
     workflows_dir: Path = REPO_ROOT / "workflows"
 
@@ -46,12 +47,20 @@ class Settings(BaseSettings):
     access_token_ttl_s: int = 60 * 60
     refresh_token_ttl_s: int = 60 * 60 * 24 * 90
     pairing_code_ttl_s: int = 5 * 60
+    account_mode: bool = False
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None
+    smtp_starttls: bool = True
 
     # Limits
     max_upload_mb: int = 40
+    max_video_upload_mb: int = 200
     max_image_pixels: int = 4096 * 4096
     disk_safety_margin_gb: int = 50
-    rate_limit_per_minute: int = 240
+    rate_limit_per_minute: int = 5000
 
     # CORS: only needed for browser clients. Native apps do not send Origin.
     cors_origins: list[str] = Field(default_factory=list)
@@ -71,6 +80,11 @@ class Settings(BaseSettings):
 
     @property
     def media_path(self) -> Path:
+        if self.account_mode:
+            from studio.accounts import active_user, user_path
+            user_id = active_user.get()
+            if user_id:
+                return user_path(user_id) / "media"
         return self.media_dir or self.data_dir / "media"
 
     @property

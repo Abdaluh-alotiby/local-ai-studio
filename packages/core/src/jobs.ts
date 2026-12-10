@@ -2,6 +2,20 @@ import type { Job, JobStatus, WsEvent } from '@las/types';
 import { TERMINAL_STATUSES } from '@las/types';
 
 export const isTerminal = (s: JobStatus): boolean => (TERMINAL_STATUSES as readonly string[]).includes(s);
+
+/** Wait for a short job (the prompt writer's text) to end. Resolves with the finished job; rejects with the
+ *  job's own error message when it fails or is cancelled, or after `timeoutMs`. */
+export async function waitForJob(get: (id: string) => Promise<Job>, id: string,
+  { intervalMs = 1000, timeoutMs = 10 * 60_000 }: { intervalMs?: number; timeoutMs?: number } = {}): Promise<Job> {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const job = await get(id);
+    if (job.status === 'completed') return job;
+    if (isTerminal(job.status)) throw new Error(job.error?.message ?? job.status);
+    if (Date.now() > end) throw new Error('timed out');
+    await new Promise((r) => setTimeout(r, intervalMs));
+  }
+}
 export const isQueued = (s: JobStatus): boolean => s === 'queued';
 export const isRunning = (s: JobStatus): boolean => !isTerminal(s) && !isQueued(s);
 /** A waiting job that will not start until the queue is resumed: show that, not a busy bar. */
@@ -71,6 +85,11 @@ export function estimateSamplingRemaining(
 /** Merge a WebSocket event into a job map. Returns the same object when nothing changed. */
 export function applyJobEvent(jobs: Record<string, Job>, ev: WsEvent): Record<string, Job> {
   if (ev.channel !== 'jobs' || !ev.job_id) return jobs;
+  if (ev.event === 'job.deleted') { // removed from the history; what it made went to the trash
+    if (!(ev.job_id in jobs)) return jobs;
+    const { [ev.job_id]: _gone, ...rest } = jobs;
+    return rest;
+  }
   const data = ev.data as Record<string, unknown>;
   const snapshot = data.job as Job | undefined;
   if (snapshot) {

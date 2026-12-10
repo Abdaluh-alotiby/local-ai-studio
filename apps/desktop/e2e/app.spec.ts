@@ -107,7 +107,7 @@ test('create: Ctrl+Enter queues a job with an idempotency key, shown live in the
 });
 
 test('gallery: media loads through las-media://, viewer keys, compare slider', async () => {
-  await page.keyboard.press('Control+2');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Gallery', exact: true }).click();
   const tiles = page.locator('.grid .thumb');
   await expect(tiles).toHaveCount(2);
   const natural = await tiles.first().locator('img').evaluate(async (img: HTMLImageElement) => {
@@ -137,7 +137,7 @@ test('gallery: media loads through las-media://, viewer keys, compare slider', a
 });
 
 test('devices: pairing QR is rendered locally and another device can be revoked', async () => {
-  await page.keyboard.press('Control+5');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Devices', exact: true }).click();
   await page.getByRole('button', { name: 'Make a pairing code' }).click();
   await expect(page.locator('.code')).toHaveText('ABCD-2345');
   await expect(page.locator('img.qr')).toHaveAttribute('src', /^data:image\/png;base64,/);
@@ -147,8 +147,44 @@ test('devices: pairing QR is rendered locally and another device can be revoked'
   expect(mock.requests.find((r) => r.path === '/api/v1/auth/revoke')?.body).toEqual({ device_id: 'dev-phone' });
 });
 
+test('expand: drag edges, reset, and generate with the displayed sides', async () => {
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Gallery', exact: true }).click();
+  await page.locator('.grid .thumb').first().click();
+  await page.getByRole('button', { name: 'Expand picture', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Expand picture' });
+  const generate = editor.getByRole('button', { name: 'Generate', exact: true });
+  const left = editor.getByRole('slider', { name: 'Left edge' });
+  const top = editor.getByRole('slider', { name: 'Top edge' });
+  const source = editor.getByRole('img', { name: 'Original image' });
+  await expect(generate).toBeDisabled();
+
+  const image = await source.boundingBox();
+  const grip = await left.boundingBox();
+  if (!image || !grip) throw new Error('The source and its left edge must be visible');
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + grip.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - image.width * 0.15, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(left).toHaveAttribute('aria-valuenow', '15');
+  await expect(generate).toBeEnabled();
+
+  await editor.getByRole('button', { name: 'Reset edges' }).click();
+  await expect(left).toHaveAttribute('aria-valuenow', '0');
+  await expect(generate).toBeDisabled();
+  await top.press('Shift+ArrowUp');
+  await expect(top).toHaveAttribute('aria-valuenow', '10');
+  await editor.getByRole('textbox', { name: 'What to add (optional)' }).fill('More sky');
+  await generate.click();
+  await expect.poll(() => mock.requests.findLast((r) => r.method === 'POST' && r.path === '/api/v1/jobs')?.body)
+    .toMatchObject({ task: 'image_expand', model_id: 'minimax-h3-image-expand',
+      params: { left: 0, top: 10, right: 0, bottom: 0, prompt: 'More sky' } });
+  await expect(editor).toBeHidden();
+});
+
 test('queue pause/resume reaches the server', async () => {
-  await page.keyboard.press('Control+6');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Server', exact: true }).click();
   await page.getByRole('button', { name: 'Pause queue' }).click();
   await expect.poll(() => mock.queuePaused).toBe(true);
   await page.getByRole('button', { name: 'Resume queue' }).click();
@@ -156,7 +192,7 @@ test('queue pause/resume reaches the server', async () => {
 });
 
 test('Arabic switches the whole layout to RTL without a restart', async () => {
-  await page.keyboard.press('Control+7');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.sidebar')).toContainText('الإعدادات');

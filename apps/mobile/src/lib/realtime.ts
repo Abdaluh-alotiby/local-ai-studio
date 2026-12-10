@@ -28,8 +28,9 @@ class Realtime {
   private appState: AppStateStatus = (AppState.currentState ?? 'active') as AppStateStatus;
   private lastReprobe = 0;
   private notified = new Set<string>();
+  private accountPoll: (() => Promise<void>) | null = null;
 
-  start(): void {
+  start(accountMode: boolean): void {
     if (this.timer) return;
     const make = (channel: 'jobs' | 'downloads' | 'system') => new EventSocket({
       channel,
@@ -42,14 +43,47 @@ class Realtime {
         try { return !!(await api.accessToken()) && api.isPaired; } catch { return false; }
       },
     });
-    this.sockets = { jobs: make('jobs'), downloads: make('downloads'), system: make('system') };
-    for (const s of Object.values(this.sockets)) s.start();
+    if (accountMode) {
+      let pending = false;
+      const poll = async () => {
+        if (pending) return;
+        pending = true;
+        try {
+          const { items } = await api.jobs({ limit: 40 });
+          if (this.accountPoll !== poll || !useSession.getState().paired) return;
+          const seen = new Set(items.map((job) => job.id));
+          const olderActive = Object.values(useJobs.getState().jobs)
+            .filter((job) => !isTerminal(job.status) && !seen.has(job.id));
+          const snapshots = await Promise.allSettled(olderActive.map((job) => api.job(job.id)));
+          if (this.accountPoll !== poll || !useSession.getState().paired) return;
+          this.updateJobs([...items, ...snapshots.flatMap((r) => r.status === 'fulfilled' ? [r.value] : [])]);
+          useSession.getState().setConnection('online');
+          void queryClient.invalidateQueries();
+        } catch {
+          if (this.accountPoll === poll && useSession.getState().paired) {
+            useSession.getState().setConnection('offline');
+          }
+        } finally {
+          pending = false;
+        }
+      };
+      this.accountPoll = poll;
+    } else {
+      this.sockets = { jobs: make('jobs'), downloads: make('downloads'), system: make('system') };
+      for (const s of Object.values(this.sockets)) s.start();
+    }
     this.appSub = AppState.addEventListener('change', (s) => this.onAppState(s));
     this.timer = setInterval(() => void this.tick(), POLL_MS);
     void this.resync();
   }
 
   stop(): void {
+    if (this.accountPoll) {
+      this.accountPoll = null;
+      this.notified.clear();
+      useJobs.setState({ jobs: {}, history: {}, previews: {}, warnings: {} });
+      queryClient.clear();
+    }
     for (const s of Object.values(this.sockets)) s.stop();
     this.sockets = {};
     if (this.timer) clearInterval(this.timer);
@@ -85,7 +119,13 @@ class Realtime {
     if (ev.channel === 'jobs') {
       useJobs.getState().apply(ev);
       const job = data.job as Job | undefined;
-      if (job && isTerminal(job.status)) this.onJobFinished(job);
+      if (job && isTerminal(job.status)) this.onJobFinished(job); // job.restored carries the job too
+      if (ev.event === 'job.deleted') { // gone from the history; what it made went to the trash
+        void queryClient.invalidateQueries({ queryKey: qk.jobs });
+        void queryClient.invalidateQueries({ queryKey: ['media'] });
+      }
+      if (ev.event === 'film.updated') void queryClient.invalidateQueries({ queryKey: qk.films }); // the list and each film
+      if (ev.event === 'persona.updated') void queryClient.invalidateQueries({ queryKey: qk.personas });
       if (ev.event === 'job.queued' || ev.event === 'queue.paused' || ev.event === 'queue.resumed') {
         void queryClient.invalidateQueries({ queryKey: qk.system });
         void queryClient.invalidateQueries({ queryKey: qk.settings });
@@ -107,7 +147,7 @@ class Realtime {
     void queryClient.invalidateQueries({ queryKey: ['media'] });
     void queryClient.invalidateQueries({ queryKey: qk.jobs });
     void queryClient.invalidateQueries({ queryKey: qk.system });
-    if (this.notified.has(job.id)) return;
+    if (this.notified.has(job.id) || job.task === 'prompt_expand') return; // a written prompt is not a result
     this.notified.add(job.id);
     if (this.appState !== 'active' && usePrefs.getState().notifyOnComplete) void notifyJobFinished(job);
   }
@@ -115,14 +155,10 @@ class Realtime {
   /** Snapshot of recent jobs and downloads; catches up on anything missed while disconnected. */
   async resync(): Promise<void> {
     if (!api.isPaired) return;
+    if (this.accountPoll) return this.accountPoll();
     try {
-      const before = useJobs.getState().jobs;
       const list = await api.jobs({ limit: 40 });
-      useJobs.getState().upsert(list.items);
-      for (const j of list.items) {
-        const prev = before[j.id];
-        if (prev && !isTerminal(prev.status) && isTerminal(j.status)) this.onJobFinished(j);
-      }
+      this.updateJobs(list.items);
       const dls = await api.downloads();
       useDownloads.getState().putAll(dls.items);
     } catch {
@@ -130,8 +166,18 @@ class Realtime {
     }
   }
 
+  private updateJobs(items: Job[]) {
+    const before = useJobs.getState().jobs;
+    useJobs.getState().upsert(items);
+    for (const j of items) {
+      const prev = before[j.id];
+      if (prev && !isTerminal(prev.status) && isTerminal(j.status)) this.onJobFinished(j);
+    }
+  }
+
   private async tick() {
     if (!api.isPaired || this.appState !== 'active') return;
+    if (this.accountPoll) return this.accountPoll();
     const connection = useSession.getState().connection;
     if (connection === 'online') return;
     // Socket down: poll the jobs that are still running so progress never freezes silently.

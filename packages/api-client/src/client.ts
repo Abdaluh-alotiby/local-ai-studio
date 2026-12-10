@@ -1,6 +1,9 @@
 import type {
-  BenchmarkRow, Capabilities, Collection, Device, Download, Job, JobBody, JobCreated, JobList, JobRef,
-  Me, Media, MediaList, MediaPatch, Memory, Model, ModelList, PairingCode, Preset, PresetBody, ServerSettings,
+  BenchmarkRow, Capabilities, Collection, Device, Download, Film, FilmCreate, FilmEdit, FilmList, Job, JobBody,
+  JobCreated, JobList, JobRef,
+  Me, Media, MediaList, MediaPatch, Memory, Model, ModelList, PairingCode, Persona, PersonaClip, PersonaCreate,
+  PersonaEdit, PersonaList, PersonaPictures, Preset, PresetBody, ServerSettings,
+  PixelJob, PixelProject, PixelProjects, PixelQueue, PixelSave,
   StorageEntry, SystemInfo, TokenPair, Gpu,
 } from '@las/types';
 import { ApiError } from './errors';
@@ -25,8 +28,20 @@ export interface ClientOptions {
   onAuthLost?: (err: ApiError) => void;
 }
 
-/** A file to upload. On React Native this is `{ uri, name, type }`; elsewhere a Blob. */
-export type UploadFile = { uri: string; name: string; type: string } | Blob;
+/**
+ * A file to upload: a Blob, or on React Native/Expo a part with `bytes()` (what expo/fetch's FormData
+ * encoder reads; the classic `{ uri, name, type }` part is kept for plain React Native fetch).
+ */
+export type UploadFile =
+  | Blob
+  | { name: string; type: string; bytes(): Promise<Uint8Array> }
+  | { uri: string; name: string; type: string };
+
+function fileForm(file: UploadFile) {
+  const body = new FormData();
+  body.append('file', file as unknown as Blob);
+  return body;
+}
 
 type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -46,6 +61,7 @@ export class ApiClient {
   private creds: TokenPair | null = null;
   private loaded = false;
   private refreshing: Promise<TokenPair> | null = null;
+  private accountMode = false;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
 
@@ -68,6 +84,49 @@ export class ApiClient {
 
   get isPaired(): boolean { return this.creds !== null; }
   get deviceId(): string | null { return this.creds?.device_id ?? null; }
+  get usesAccounts(): boolean { return this.accountMode; }
+
+  pixelProjects() {
+    return this.request<PixelProjects>('GET', '/api/v1/pixel/projects');
+  }
+  pixelRuntime() {
+    return this.request<{ canvas_installed: boolean; anim_installed: boolean; sizes: number[];
+      directions: Record<string, number>; actions: string[] }>(
+      'GET', '/api/v1/pixel/runtime');
+  }
+  createPixelProject(name: string) {
+    return this.request<PixelProject>('POST', '/api/v1/pixel/projects', { body: { name } });
+  }
+  openPixelProject(id: string) {
+    return this.request<PixelProject>('POST', `/api/v1/pixel/projects/${encodeURIComponent(id)}/open`);
+  }
+  savePixelProject(id: string, body: PixelSave) {
+    return this.request<PixelProject>('PUT', `/api/v1/pixel/projects/${encodeURIComponent(id)}`, { body });
+  }
+  pixelJobs(id: string) {
+    return this.request<{ items: PixelJob[] }>('GET', `/api/v1/pixel/projects/${encodeURIComponent(id)}/jobs`);
+  }
+  generatePixel(id: string, body: PixelQueue) {
+    return this.request<{ items: PixelJob[] }>('POST', `/api/v1/pixel/projects/${encodeURIComponent(id)}/jobs`, { body });
+  }
+  retryPixelJob(id: string, job: string) {
+    return this.request<PixelJob>('POST',
+      `/api/v1/pixel/projects/${encodeURIComponent(id)}/jobs/${encodeURIComponent(job)}/retry`);
+  }
+  pixelCandidate(id: string, job: string, media: string) {
+    const base = `/api/v1/pixel/projects/${encodeURIComponent(id)}/jobs/${encodeURIComponent(job)}`;
+    return this.request<{ width: number; height: number; rgba: string }>('GET',
+      `${base}/candidates/${encodeURIComponent(media)}`);
+  }
+  importPixel(id: string, asset: string, file: UploadFile, conversion: boolean) {
+    const path = `/api/v1/pixel/projects/${encodeURIComponent(id)}/assets/${encodeURIComponent(asset)}/import`;
+    return this.request<{ width: number; height: number; rgba: string }>('POST', path,
+      { query: { conversion }, body: fileForm(file), timeoutMs: 120_000 });
+  }
+  exportPixel(id: string, asset?: string) {
+    return this.request<{ archive: string }>('GET', `/api/v1/pixel/projects/${encodeURIComponent(id)}/export`,
+      { query: { asset }, timeoutMs: 60_000 });
+  }
 
   async setTokens(pair: TokenPair | null): Promise<void> {
     this.creds = pair;
@@ -113,7 +172,8 @@ export class ApiClient {
       this.refreshing = (async () => {
         if (!rt) throw new ApiError(401, 'not_paired', 'This device is not paired');
         try {
-          const pair = await this.raw<TokenPair>('POST', '/api/v1/auth/refresh', { body: { refresh_token: rt }, auth: false });
+          const pair = await this.raw<TokenPair>('POST', this.accountMode ? '/api/v1/account/refresh' : '/api/v1/auth/refresh',
+            { body: { refresh_token: rt }, auth: false });
           await this.setTokens(pair);
           return pair;
         } catch (e) {
@@ -203,7 +263,31 @@ export class ApiClient {
     }
   }
 
-  health() { return this.request<{ status: 'ok'; version: string }>('GET', '/api/v1/health', { auth: false }); }
+  async health() {
+    const state = await this.request<{ status: 'ok'; version: string; auth_mode?: 'email' }>('GET', '/api/v1/health',
+      { auth: false });
+    this.accountMode = state.auth_mode === 'email';
+    return state;
+  }
+
+  accountRegister(email: string, password: string) {
+    return this.request<{ verification_required: boolean }>('POST', '/api/v1/account/register',
+      { body: { email, password }, auth: false });
+  }
+  accountVerify(email: string, code: string) {
+    return this.request<{ verified: boolean }>('POST', '/api/v1/account/verify', { body: { email, code }, auth: false });
+  }
+  accountResend(email: string, password: string) {
+    return this.request<{ verification_required: boolean }>('POST', '/api/v1/account/resend',
+      { body: { email, password }, auth: false });
+  }
+  deleteAccount() { return this.request<{ deleted: boolean }>('DELETE', '/api/v1/account/me'); }
+  async accountLogin(email: string, password: string): Promise<TokenPair> {
+    const tokens = await this.request<TokenPair>('POST', '/api/v1/account/login',
+      { body: { email, password }, auth: false });
+    await this.setTokens(tokens);
+    return tokens;
+  }
 
   // ---- auth ---------------------------------------------------------------------------------
   async pair(code: string, deviceName: string, platform: 'ios' | 'android' | 'desktop' | 'other'): Promise<TokenPair> {
@@ -226,14 +310,17 @@ export class ApiClient {
     return pair;
   }
 
-  me() { return this.request<Me>('GET', '/api/v1/auth/me'); }
+  me() { return this.request<Me>('GET', this.accountMode ? '/api/v1/account/me' : '/api/v1/auth/me'); }
   devices() { return this.request<{ items: Device[] }>('GET', '/api/v1/auth/devices'); }
   revoke(deviceId: string) { return this.request<{ revoked: string }>('POST', '/api/v1/auth/revoke', { body: { device_id: deviceId } }); }
 
   /** New single-use pairing code + QR URI (from a paired device, e.g. the desktop app). */
   pairingCode() { return this.request<PairingCode>('POST', '/api/v1/auth/pairing-code'); }
 
-  async forget(): Promise<void> { await this.setTokens(null); }
+  async forget(): Promise<void> {
+    if (this.accountMode && this.creds) await this.request('POST', '/api/v1/account/logout').catch(() => undefined);
+    await this.setTokens(null);
+  }
 
   version() { return this.request<{ api: string; api_versions: string[]; python: string }>('GET', '/api/v1/system/version'); }
 
@@ -280,22 +367,85 @@ export class ApiClient {
   job(id: string) { return this.request<Job>('GET', `/api/v1/jobs/${id}`); }
   cancelJob(id: string) { return this.request<Job>('POST', `/api/v1/jobs/${id}/cancel`); }
   retryJob(id: string) { return this.request<JobRef>('POST', `/api/v1/jobs/${id}/retry`); }
+  /** Remove a finished job from the history; what it made moves to the trash (recoverable). */
+  deleteJob(id: string) {
+    return this.request<{ deleted: string; media_trashed: string[]; recoverable: boolean }>('DELETE', `/api/v1/jobs/${encodeURIComponent(id)}`);
+  }
+  /** The prompt writer: a short idea becomes a full prompt. Returns a text job; when it completes, its
+   *  `output_text` is the prompt. `input_media_id`: the picture being animated (video only). */
+  expandPrompt(body: { idea: string; target: 'image' | 'video'; input_media_id?: string }) {
+    return this.request<JobRef>('POST', '/api/v1/prompts/expand', { body });
+  }
+  /** Undo deleteJob: the job returns to the history and what the delete trashed comes back. */
+  restoreJob(id: string) { return this.request<Job>('POST', `/api/v1/jobs/${encodeURIComponent(id)}/restore`); }
   previewUrl(jobId: string, bust?: number) { return this.url(`/api/v1/jobs/${jobId}/preview`, bust ? { t: bust } : undefined); }
+
+  // ---- films --------------------------------------------------------------------------------
+  /** An idea, characters and a place in; the server writes the storyboard, then waits for review. */
+  createFilm(body: FilmCreate) { return this.request<Film>('POST', '/api/v1/films', { body }); }
+  films() { return this.request<FilmList>('GET', '/api/v1/films'); }
+  film(id: string) { return this.request<Film>('GET', `/api/v1/films/${id}`); }
+  editFilm(id: string, body: FilmEdit) { return this.request<Film>('PATCH', `/api/v1/films/${id}`, { body }); }
+  rewriteStoryboard(id: string) { return this.request<Film>('POST', `/api/v1/films/${id}/storyboard`); }
+  /** Storyboard approved: draw each scene's first frame. */
+  makeFilmFrames(id: string) { return this.request<Film>('POST', `/api/v1/films/${id}/frames`); }
+  /** Frames approved: make each scene's video and join them. */
+  makeFilmVideos(id: string) { return this.request<Film>('POST', `/api/v1/films/${id}/videos`); }
+  redoScene(id: string, sceneId: string, part: 'frame' | 'video') {
+    return this.request<Film>('POST', `/api/v1/films/${id}/scenes/${sceneId}/redo`, { body: { part } });
+  }
+  retryFilm(id: string) { return this.request<Film>('POST', `/api/v1/films/${id}/retry`); }
+  cancelFilm(id: string) { return this.request<Film>('POST', `/api/v1/films/${id}/cancel`); }
+  deleteFilm(id: string) { return this.request<void>('DELETE', `/api/v1/films/${id}`); }
+
+  // ---- personas -----------------------------------------------------------------------------
+  /** A made-up adult (faces are drawn to choose from) or a person from photos (with the consent tick). */
+  createPersona(body: PersonaCreate) { return this.request<Persona>('POST', '/api/v1/personas', { body }); }
+  personas() { return this.request<PersonaList>('GET', '/api/v1/personas'); }
+  persona(id: string) { return this.request<Persona>('GET', `/api/v1/personas/${id}`); }
+  editPersona(id: string, body: PersonaEdit) {
+    return this.request<Persona>('PATCH', `/api/v1/personas/${id}`, { body });
+  }
+  /** Pick the face; the studio then builds the identity (sheets, face print, body proportions, card). */
+  choosePersonaFace(id: string, mediaId: string) {
+    return this.request<Persona>('POST', `/api/v1/personas/${id}/choose`, { body: { media_id: mediaId } });
+  }
+  morePersonaFaces(id: string) { return this.request<Persona>('POST', `/api/v1/personas/${id}/candidates`); }
+  rebuildPersona(id: string) { return this.request<Persona>('POST', `/api/v1/personas/${id}/rebuild`); }
+  personaPictures(id: string, body: PersonaPictures) {
+    return this.request<Persona>('POST', `/api/v1/personas/${id}/pictures`, { body });
+  }
+  personaClip(id: string, body: PersonaClip) {
+    return this.request<Persona>('POST', `/api/v1/personas/${id}/clips`, { body });
+  }
+  redoPersonaShot(id: string, shotId: string) {
+    return this.request<Persona>('POST', `/api/v1/personas/${id}/shots/${shotId}/redo`);
+  }
+  removePersonaShot(id: string, shotId: string) {
+    return this.request<Persona>('DELETE', `/api/v1/personas/${id}/shots/${shotId}`);
+  }
+  deletePersona(id: string) { return this.request<void>('DELETE', `/api/v1/personas/${id}`); }
 
   // ---- media --------------------------------------------------------------------------------
   upload(file: UploadFile) {
-    const fd = new FormData();
-    fd.append('file', file as unknown as Blob);
-    return this.request<Media>('POST', '/api/v1/media/upload', { body: fd, timeoutMs: 120_000 });
+    return this.request<Media>('POST', '/api/v1/media/upload', { body: fileForm(file), timeoutMs: 120_000 });
+  }
+  uploadVideo(file: UploadFile) {
+    return this.request<Media>('POST', '/api/v1/media/upload-video', { body: fileForm(file), timeoutMs: 240_000 });
   }
   media(q: { kind?: 'image' | 'video'; role?: 'input' | 'output' | 'all'; favorite?: boolean; q?: string;
-             collection_id?: string; sort?: 'newest' | 'oldest'; limit?: number; cursor?: string } = {}) {
+             collection_id?: string; sort?: 'newest' | 'oldest'; limit?: number; cursor?: string;
+             /** What is in the trash instead; bring items back with restoreMedia. */ trashed?: boolean } = {}) {
     return this.request<MediaList>('GET', '/api/v1/media', { query: q });
   }
   mediaItem(id: string) { return this.request<Media>('GET', `/api/v1/media/${id}`); }
   patchMedia(id: string, p: MediaPatch) { return this.request<Media>('PATCH', `/api/v1/media/${id}`, { body: p }); }
   deleteMedia(id: string) { return this.request<{ deleted: string; recoverable: boolean }>('DELETE', `/api/v1/media/${id}`); }
   batchDelete(ids: string[]) { return this.request<{ deleted: string[] }>('POST', '/api/v1/media/batch-delete', { body: { ids } }); }
+  /** Undo a delete: bring pictures and videos back out of the trash. */
+  restoreMedia(ids: string[]) { return this.request<{ restored: string[] }>('POST', '/api/v1/media/restore', { body: { ids } }); }
+  /** Delete permanently: trashed items leave the studio; their files go to the PC's Recycle Bin. */
+  purgeMedia(ids: string[]) { return this.request<{ purged: string[]; skipped: string[] }>('POST', '/api/v1/media/purge', { body: { ids } }); }
   /** Absolute URL for a media path from `Media.urls`. Needs `mediaHeaders()` to load. */
   mediaUrl(path: string) { return this.url(path); }
 

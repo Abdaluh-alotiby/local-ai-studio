@@ -69,7 +69,8 @@ export function registerIpc(d: IpcDeps): void {
 
   handle(CH.upload, (msg) => {
     if (!validUpload(msg)) return Promise.resolve(invalid('upload'));
-    return wrap(() => d.conn.api.upload(new File([new Uint8Array(msg.data)], msg.name, { type: msg.type })));
+    const file = new File([new Uint8Array(msg.data)], msg.name, { type: msg.type });
+    return wrap(() => msg.type.startsWith('video/') ? d.conn.api.uploadVideo(file) : d.conn.api.upload(file));
   });
 
   handle(CH.backend, async (msg) => {
@@ -109,6 +110,10 @@ export function registerIpc(d: IpcDeps): void {
       case 'useLocal': return wrap(() => d.conn.useLocal());
       case 'forget': return wrap(() => d.conn.forget());
       case 'pair': return wrap(() => d.conn.pairRemote(msg.url, msg.code));
+      case 'accountRegister': return wrap(() => d.conn.accountRegister(msg.url, msg.email, msg.password));
+      case 'accountResend': return wrap(() => d.conn.accountResend(msg.url, msg.email, msg.password));
+      case 'accountVerify': return wrap(() => d.conn.accountVerify(msg.url, msg.email, msg.code));
+      case 'accountLogin': return wrap(() => d.conn.accountLogin(msg.url, msg.email, msg.password));
     }
   });
 

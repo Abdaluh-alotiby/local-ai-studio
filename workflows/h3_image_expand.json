@@ -1,0 +1,263 @@
+{
+  "id": "h3_image_expand",
+  "version": 1,
+  "description": "Image expand (outpainting) with the MiniMax H3-Image edit: the picture is scaled, padded with gray on the chosen sides (canvas on the 32 px grid, short edge 1024-2048, so the edit keeps its exact size), the edit fills the gray from a direction-aware instruction (plus the user's note), then the original is pasted back over the result through the pad's feathered mask so it stays pixel for pixel.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "type": "minimax",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "minimax_h3_image_vae_fp16.safetensors"
+      }
+    },
+    "4": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "10": {
+      "class_type": "ImageScale",
+      "inputs": {
+        "image": [
+          "4",
+          0
+        ],
+        "upscale_method": "lanczos",
+        "width": 1024,
+        "height": 1024,
+        "crop": "disabled"
+      }
+    },
+    "11": {
+      "class_type": "ImagePadForOutpaint",
+      "inputs": {
+        "image": [
+          "10",
+          0
+        ],
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "feathering": 48
+      }
+    },
+    "12": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": "",
+        "string_b": "",
+        "delimiter": " "
+      }
+    },
+    "5": {
+      "class_type": "MiniMaxH3ImageConditioning",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ],
+        "prompt": [
+          "12",
+          0
+        ],
+        "width": 0,
+        "height": 0,
+        "images.image_1": [
+          "11",
+          0
+        ]
+      }
+    },
+    "6": {
+      "class_type": "ConditioningZeroOut",
+      "inputs": {
+        "conditioning": [
+          "5",
+          0
+        ]
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "6",
+          0
+        ],
+        "latent_image": [
+          "5",
+          1
+        ],
+        "seed": 0,
+        "steps": 6,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "7",
+          0
+        ],
+        "vae": [
+          "3",
+          0
+        ]
+      }
+    },
+    "13": {
+      "class_type": "InvertMask",
+      "inputs": {
+        "mask": [
+          "11",
+          1
+        ]
+      }
+    },
+    "14": {
+      "class_type": "ImageCompositeMasked",
+      "inputs": {
+        "destination": [
+          "8",
+          0
+        ],
+        "source": [
+          "11",
+          0
+        ],
+        "x": 0,
+        "y": 0,
+        "resize_source": false,
+        "mask": [
+          "13",
+          0
+        ]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "14",
+          0
+        ],
+        "filename_prefix": "las/img"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "12",
+        "string_b"
+      ]
+    ],
+    "expand_prompt": [
+      [
+        "12",
+        "string_a"
+      ]
+    ],
+    "input_image": [
+      [
+        "4",
+        "image"
+      ]
+    ],
+    "scale_width": [
+      [
+        "10",
+        "width"
+      ]
+    ],
+    "scale_height": [
+      [
+        "10",
+        "height"
+      ]
+    ],
+    "pad_left": [
+      [
+        "11",
+        "left"
+      ]
+    ],
+    "pad_top": [
+      [
+        "11",
+        "top"
+      ]
+    ],
+    "pad_right": [
+      [
+        "11",
+        "right"
+      ]
+    ],
+    "pad_bottom": [
+      [
+        "11",
+        "bottom"
+      ]
+    ],
+    "seed": [
+      [
+        "7",
+        "seed"
+      ]
+    ],
+    "steps": [
+      [
+        "7",
+        "steps"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "9",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "7"
+    ]
+  },
+  "output": {
+    "node": "9",
+    "kind": "image"
+  }
+}

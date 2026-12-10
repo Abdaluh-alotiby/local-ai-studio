@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
@@ -5,7 +6,7 @@ import { canCancel, canRetry, estimateSamplingRemaining, formatDuration, isHeldB
 import type { Job, Media } from '@las/types';
 
 import { mediaUrl, previewUrl } from '../shared/contract';
-import { api, confirmDialog, las, mediaCall, toast, useStudio } from './lib';
+import { api, confirmDialog, las, mediaCall, qk, queryClient, toast, useStudio } from './lib';
 import { errorText } from './i18n';
 import { Button, Icon, Progress } from './ui';
 
@@ -18,15 +19,15 @@ export function prepareDrag(id: string): void {
 }
 
 /** Gallery-style thumbnail: draggable out of the app (as a real file) and into Create. */
-export function MediaThumb({ media, selected, onClick, onDoubleClick, size }:
+export function MediaThumb({ media, selected, onClick, onDoubleClick, size, noDrag }:
 { media: Pick<Media, 'id' | 'kind' | 'prompt' | 'duration_s'>; selected?: boolean; onClick?: (e: React.MouseEvent) => void;
-  onDoubleClick?: () => void; size?: 'sm' | 'md' }) {
+  onDoubleClick?: () => void; size?: 'sm' | 'md'; /** In the trash the file is not where a drag would look. */ noDrag?: boolean }) {
   return (
-    <button type="button" className={`thumb ${size ?? 'md'}${selected ? ' selected' : ''}`} draggable
-      onMouseDown={() => prepareDrag(media.id)} onMouseEnter={() => media.kind === 'image' && prepareDrag(media.id)}
+    <button type="button" className={`thumb ${size ?? 'md'}${selected ? ' selected' : ''}`} draggable={!noDrag}
+      onMouseDown={() => !noDrag && prepareDrag(media.id)} onMouseEnter={() => !noDrag && media.kind === 'image' && prepareDrag(media.id)}
       onDragStart={(e) => {
         e.preventDefault(); // a native OS drag replaces the HTML one: Explorer, Discord, Photoshop… get the file
-        las().startDrag(media.id);
+        if (!noDrag) las().startDrag(media.id);
       }}
       onClick={onClick} onDoubleClick={onDoubleClick} aria-pressed={selected} title={media.prompt ?? ''}>
       <img src={mediaUrl(media.id, 'thumbnail')} alt={media.prompt ?? ''} loading="lazy" draggable={false} />
@@ -53,10 +54,41 @@ export async function cancelJob(job: Job, t: TFunction, ask = true): Promise<voi
   try { useStudio.getState().upsertJobs([await api.cancelJob(job.id)]); } catch (e) { toast(errorText(e), 'error'); }
 }
 
+/** Remove a finished job from the history; the pictures or videos it made go to the trash (recoverable). */
+export async function deleteJob(job: Job, t: TFunction): Promise<void> {
+  const n = job.result_media_ids.length;
+  const ok = await confirmDialog({
+    title: t('job.deleteTitle'), confirm: t('job.delete'), danger: true,
+    body: n ? t('job.deleteBody') : t('job.deleteBodyEmpty'),
+  });
+  if (!ok) return;
+  try {
+    await api.deleteJob(job.id);
+    const { [job.id]: _gone, ...rest } = useStudio.getState().jobs; // the job.deleted event does this too
+    useStudio.getState().set({ jobs: rest });
+    void queryClient.invalidateQueries({ queryKey: qk.jobs });
+    void queryClient.invalidateQueries({ queryKey: qk.media });
+    toast(n ? t('job.deletedMedia') : t('job.deleted'), 'success', { label: t('common.undo'), run: () => void undoDeleteJob(job.id, t) });
+  } catch (e) { toast(errorText(e), 'error'); }
+}
+
+/** Undo for deleteJob: the job comes back to the history and its pictures or videos out of the trash. */
+async function undoDeleteJob(id: string, t: TFunction): Promise<void> {
+  try {
+    useStudio.getState().upsertJobs([await api.restoreJob(id)]);
+    void queryClient.invalidateQueries({ queryKey: qk.jobs });
+    void queryClient.invalidateQueries({ queryKey: qk.media });
+    toast(t('common.restored'), 'success');
+  } catch (e) { toast(errorText(e), 'error'); }
+}
+
 /** One job: stage, real progress (never invented), live preview, results and actions. */
 export function JobCard({ job, history, big, onOpen }: { job: Job; history?: StepHistory; big?: boolean; onOpen?: (m: string) => void }) {
   const { t } = useTranslation();
-  const bust = useStudio((s) => s.previews[job.id]);
+  const eventPreview = useStudio((s) => s.previews[job.id]);
+  const bust = job.preview_version ?? eventPreview;
+  const accountMode = useStudio((s) => s.conn?.status === 'connected' && !!s.conn.accountMode);
+  const queueScreen = useStudio((s) => s.screen === 'queue');
   const go = useStudio((s) => s.go);
   const view = progressView(job);
   const remaining = view.kind === 'determinate' && history
@@ -66,6 +98,24 @@ export function JobCard({ job, history, big, onOpen }: { job: Job; history?: Ste
   // A paused queue holds waiting jobs: say so and offer Resume, instead of a busy bar that never moves.
   const held = isHeldByPause(job, useStudio((s) => s.telemetry?.queue.paused));
   const resume = () => void api.resumeQueue().catch((e: unknown) => toast(errorText(e), 'error'));
+
+  // Older account gateways omit preview_version, so keep their existing visible-job probe.
+  const hasPreviewMetadata = job.preview_version !== undefined;
+  useEffect(() => {
+    if (hasPreviewMetadata || !accountMode || job.status !== 'generating' || (!big && !queueScreen)) return;
+    let active = true;
+    const probe = () => {
+      const at = Date.now();
+      const image = new Image();
+      image.onload = () => {
+        if (active) useStudio.setState((s) => ({ previews: { ...s.previews, [job.id]: at } }));
+      };
+      image.src = previewUrl(job.id, at);
+    };
+    probe();
+    const timer = setInterval(probe, 3000);
+    return () => { active = false; clearInterval(timer); };
+  }, [hasPreviewMetadata, accountMode, big, job.id, job.status, queueScreen]);
 
   return (
     <div className={`job${big ? ' big' : ''}${failed ? ' failed' : ''}`} data-job={job.id}>
@@ -118,6 +168,7 @@ export function JobCard({ job, history, big, onOpen }: { job: Job; history?: Ste
             </Button>
           ) : null}
           {!running ? <Button small variant="ghost" icon="sliders" onClick={() => go('create', { fromJob: job.id })}>{t('job.reuse')}</Button> : null}
+          {!running ? <Button small variant="ghost" icon="trash" onClick={() => void deleteJob(job, t)}>{t('job.delete')}</Button> : null}
         </div>
       </div>
     </div>

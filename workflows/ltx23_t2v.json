@@ -1,0 +1,286 @@
+{
+  "id": "ltx23_t2v",
+  "version": 1,
+  "description": "LTX-2.3 distilled FP8 single-stage text-to-video with audio.",
+  "graph": {
+    "1": {
+      "class_type": "CheckpointLoaderSimple",
+      "inputs": {
+        "ckpt_name": "ltx-2.3-22b-distilled-fp8.safetensors"
+      }
+    },
+    "3": {
+      "class_type": "LTXAVTextEncoderLoader",
+      "inputs": {
+        "ckpt_name": "ltx-2.3-22b-distilled-fp8.safetensors",
+        "text_encoder": "gemma_3_12B_it_fp4_mixed.safetensors",
+        "device": "default"
+      }
+    },
+    "5": {
+      "class_type": "LTXVAudioVAELoader",
+      "inputs": {
+        "ckpt_name": "ltx-2.3-22b-distilled-fp8.safetensors"
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "text": ""
+      }
+    },
+    "9": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "text": ""
+      }
+    },
+    "10": {
+      "class_type": "LTXVConditioning",
+      "inputs": {
+        "positive": [
+          "7",
+          0
+        ],
+        "negative": [
+          "9",
+          0
+        ],
+        "frame_rate": 24.0
+      }
+    },
+    "11": {
+      "class_type": "EmptyLTXVLatentVideo",
+      "inputs": {
+        "width": 768,
+        "height": 448,
+        "length": 73,
+        "batch_size": 1
+      }
+    },
+    "12": {
+      "class_type": "LTXVEmptyLatentAudio",
+      "inputs": {
+        "frames_number": 73,
+        "frame_rate": 24,
+        "batch_size": 1,
+        "audio_vae": [
+          "5",
+          0
+        ]
+      }
+    },
+    "13": {
+      "class_type": "LTXVConcatAVLatent",
+      "inputs": {
+        "video_latent": [
+          "11",
+          0
+        ],
+        "audio_latent": [
+          "12",
+          0
+        ]
+      }
+    },
+    "14": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 0
+      }
+    },
+    "15": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "10",
+          0
+        ],
+        "negative": [
+          "10",
+          1
+        ],
+        "cfg": 1.0
+      }
+    },
+    "16": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "17": {
+      "class_type": "ManualSigmas",
+      "inputs": {
+        "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+      }
+    },
+    "18": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "14",
+          0
+        ],
+        "guider": [
+          "15",
+          0
+        ],
+        "sampler": [
+          "16",
+          0
+        ],
+        "sigmas": [
+          "17",
+          0
+        ],
+        "latent_image": [
+          "13",
+          0
+        ]
+      }
+    },
+    "19": {
+      "class_type": "LTXVSeparateAVLatent",
+      "inputs": {
+        "av_latent": [
+          "18",
+          0
+        ]
+      }
+    },
+    "28": {
+      "class_type": "VAEDecodeTiled",
+      "inputs": {
+        "samples": [
+          "19",
+          0
+        ],
+        "vae": [
+          "1",
+          2
+        ],
+        "tile_size": 512,
+        "overlap": 64,
+        "temporal_size": 64,
+        "temporal_overlap": 16
+      }
+    },
+    "29": {
+      "class_type": "LTXVAudioVAEDecode",
+      "inputs": {
+        "samples": [
+          "19",
+          1
+        ],
+        "audio_vae": [
+          "5",
+          0
+        ]
+      }
+    },
+    "40": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": [
+          "28",
+          0
+        ],
+        "audio": [
+          "29",
+          0
+        ],
+        "fps": 24.0
+      }
+    },
+    "41": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "40",
+          0
+        ],
+        "filename_prefix": "las/video",
+        "format": "mp4",
+        "format.codec": "h264"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "7",
+        "text"
+      ]
+    ],
+    "seed": [
+      [
+        "14",
+        "noise_seed"
+      ]
+    ],
+    "width": [
+      [
+        "11",
+        "width"
+      ]
+    ],
+    "height": [
+      [
+        "11",
+        "height"
+      ]
+    ],
+    "frames": [
+      [
+        "11",
+        "length"
+      ],
+      [
+        "12",
+        "frames_number"
+      ]
+    ],
+    "fps": [
+      [
+        "10",
+        "frame_rate"
+      ],
+      [
+        "12",
+        "frame_rate"
+      ],
+      [
+        "40",
+        "fps"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "41",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "18"
+    ]
+  },
+  "output": {
+    "node": "41",
+    "kind": "video"
+  }
+}

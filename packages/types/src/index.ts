@@ -15,11 +15,41 @@ export type JobCreated = S['JobCreated'];
 export type JobRef = S['JobRef'];
 export type JobList = S['JobList'];
 export type JobBody = S['JobBody'];
+export type PixelProject = S['PixelProject'];
+export type PixelProjects = S['PixelProjects'];
+export type PixelDocument = S['PixelDocument'];
+export type PixelAsset = S['PixelAsset'];
+export type PixelFrame = S['PixelFrame'];
+export type PixelLayer = S['PixelLayer'];
+export type PixelScene = S['PixelScene'];
+export type PixelPlacement = S['PixelPlacement'];
+export type PixelSave = S['PixelSave'];
+export type PixelQueue = S['PixelQueue'];
+export type PixelJob = S['PixelJob'];
 
 export type Media = S['MediaOut'];
 export type MediaList = S['MediaList'];
 export type MediaPatch = S['MediaPatch'];
 export type Collection = S['CollectionOut'];
+
+export type Film = S['FilmOut'];
+export type FilmList = S['FilmList'];
+export type FilmCreate = S['FilmCreate'];
+export type FilmEdit = S['FilmEdit'];
+export type FilmScene = S['SceneOut'];
+export type FilmSceneIn = S['SceneIn'];
+export type FilmCast = S['CastOut'];
+export type FilmStatus = S['FilmOut']['status'];
+
+export type Persona = S['PersonaOut'];
+export type PersonaList = S['PersonaList'];
+export type PersonaCreate = S['PersonaCreate'];
+export type PersonaEdit = S['PersonaEdit'];
+export type PersonaPictures = S['PicturesBody'];
+export type PersonaClip = S['ClipBody'];
+export type PersonaShot = S['ShotOut'];
+export type PersonaCheck = S['PersonaCheck'];
+export type PersonaStatus = S['PersonaOut']['status'];
 
 export type Model = S['ModelOut'];
 export type ModelList = S['ModelList'];

@@ -153,11 +153,72 @@ class Job(Base):
     error_code: Mapped[str | None] = mapped_column(String(40))
     error_message: Mapped[str | None] = mapped_column(Text)
     result_media_ids: Mapped[list[Any]] = mapped_column(default=list)
+    output_text: Mapped[str | None] = mapped_column(Text)  # text-only tasks (describe_image, storyboard)
     timings: Mapped[dict[str, Any]] = mapped_column(default=dict)
     created_at: Mapped[dt.datetime] = mapped_column(default=now)
     started_at: Mapped[dt.datetime | None]
     finished_at: Mapped[dt.datetime | None]
+    deleted_at: Mapped[dt.datetime | None]  # removed from the history; restorable until the trash is emptied
     updated_at: Mapped[dt.datetime] = mapped_column(default=now, onupdate=now)
+
+
+class Film(Base):
+    """A short film: an idea becomes a storyboard of scenes, each scene a clip, and the clips one video.
+
+    ``cast`` and ``scenes`` are JSON lists whose items also record the jobs and media made for them, so the
+    whole film survives restarts and ``studio.film.advance`` can always tell what to do next.
+    """
+
+    __tablename__ = "films"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    device_id: Mapped[str | None] = mapped_column(ForeignKey("devices.id", ondelete="SET NULL"))
+    title: Mapped[str] = mapped_column(String(200), default="")
+    idea: Mapped[str] = mapped_column(Text)
+    # planning -> review -> rendering -> assembling -> completed | failed | cancelled
+    status: Mapped[str] = mapped_column(String(20), default="planning", index=True)
+    settings: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    cast: Mapped[list[Any]] = mapped_column(default=list)      # characters and the place, with reference pictures
+    scenes: Mapped[list[Any]] = mapped_column(default=list)
+    storyboard_job_id: Mapped[str | None] = mapped_column(String(32))
+    final_media_id: Mapped[str | None] = mapped_column(String(32))
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[dt.datetime] = mapped_column(default=now, index=True)
+    updated_at: Mapped[dt.datetime] = mapped_column(default=now, onupdate=now)
+
+
+class Persona(Base):
+    """A character kept the same across pictures and clips (studio.persona).
+
+    ``identity`` holds the stored face and body (the anchor, face and body pictures, the identity card, the face
+    print and body proportions) and the jobs that make them; ``shots`` the pictures and clips made of the persona,
+    each with its jobs, tries and check results. ``mode`` is set by the server and never by clients: "open" for an
+    adult, "safe" (family-friendly only) for any child.
+    """
+
+    __tablename__ = "personas"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    device_id: Mapped[str | None] = mapped_column(ForeignKey("devices.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(80))
+    age: Mapped[int] = mapped_column(Integer)
+    description: Mapped[str] = mapped_column(Text, default="")
+    style: Mapped[str] = mapped_column(Text, default="")
+    voice: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(10))           # made (drawn by the studio) | photos (uploaded)
+    consent: Mapped[str | None] = mapped_column(String(10))   # photos: self (the adult in them) | child (parent)
+    mode: Mapped[str] = mapped_column(String(10), default="safe")  # open | safe
+    # candidates -> choose (pick an anchor) -> building -> ready; failed
+    status: Mapped[str] = mapped_column(String(20), default="building", index=True)
+    identity: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    shots: Mapped[list[Any]] = mapped_column(default=list)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[dt.datetime] = mapped_column(default=now, index=True)
+    updated_at: Mapped[dt.datetime] = mapped_column(default=now, onupdate=now)
+    deleted_at: Mapped[dt.datetime | None] = mapped_column()
+    # The API (a new picture) and the worker (moving steps along) both rewrite ``shots``: every save checks and
+    # bumps this, so a save from a stale copy fails (and is redone) instead of losing the other's change.
+    rev: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+    __mapper_args__ = {"version_id_col": rev}
 
 
 class JobEvent(Base):
@@ -262,9 +323,18 @@ def _factory(url: str | None = None) -> sessionmaker[Session]:
     return sessionmaker(bind=get_engine(url), expire_on_commit=False, future=True)
 
 
+def account_factory() -> sessionmaker[Session]:
+    from studio.accounts import active_user, user_path
+
+    user_id = active_user.get() if get_settings().account_mode else None
+    if user_id:
+        return _factory(f"sqlite:///{(user_path(user_id) / 'history.sqlite3').as_posix()}")
+    return _factory()
+
+
 @contextmanager
 def session_scope(url: str | None = None) -> Iterator[Session]:
-    sess = _factory(url)()
+    sess = (account_factory() if url is None else _factory(url))()
     try:
         yield sess
         sess.commit()

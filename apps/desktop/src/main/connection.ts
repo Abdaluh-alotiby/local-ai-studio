@@ -81,7 +81,8 @@ export class Connection extends EventEmitter {
     await this.useServer(url);
     this.update({ status: 'connecting' });
     try {
-      await this.api.health();
+      const health = await this.api.health();
+      this.update({ accountMode: health.auth_mode === 'email' });
     } catch (e) {
       this.stopSockets();
       this.update({ status: 'disconnected', error: errInfo(e) });
@@ -89,12 +90,13 @@ export class Connection extends EventEmitter {
     }
     try {
       if (!this.api.isPaired) {
+        if (this.api.usesAccounts) { this.update({ status: 'unpaired', deviceId: null }); return this.state; }
         if (s.mode !== 'local') { this.update({ status: 'unpaired', deviceId: null }); return this.state; }
         await this.pairLocal();
       }
       await this.api.me();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401 && s.mode === 'local') {
+      if (e instanceof ApiError && e.status === 401 && s.mode === 'local' && !this.api.usesAccounts) {
         // Revoked from another device, or the database was reset: pair again with the bootstrap secret.
         await this.api.setTokens(null);
         try { await this.pairLocal(); await this.api.me(); } catch (e2) {
@@ -109,7 +111,7 @@ export class Connection extends EventEmitter {
         return this.state;
       }
     }
-    this.startSockets();
+    if (!this.api.usesAccounts) this.startSockets();
     this.update({ status: 'connected', deviceId: this.api.deviceId, error: null });
     return this.state;
   }
@@ -139,6 +141,41 @@ export class Connection extends EventEmitter {
     return this.connect();
   }
 
+  private async accountServer(url: string): Promise<void> {
+    const base = url.replace(/\/+$/, '');
+    await this.useServer(base);
+    const health = await this.api.health();
+    if (health.auth_mode !== 'email') throw new ApiError(409, 'account_mode_required', 'This server uses device pairing');
+    this.update({ baseUrl: base, accountMode: true });
+  }
+
+  async accountRegister(url: string, email: string, password: string): Promise<void> {
+    await this.accountServer(url);
+    await this.api.accountRegister(email, password);
+  }
+
+  async accountResend(url: string, email: string, password: string): Promise<void> {
+    await this.accountServer(url);
+    await this.api.accountResend(email, password);
+  }
+
+  async accountVerify(url: string, email: string, code: string): Promise<void> {
+    await this.accountServer(url);
+    const result = await this.api.accountVerify(email, code);
+    if (!result.verified) throw new ApiError(400, 'invalid_code', 'Invalid verification code');
+  }
+
+  async accountLogin(url: string, email: string, password: string): Promise<ConnState> {
+    await this.accountServer(url);
+    if (url.replace(/\/+$/, '') !== this.backend.localUrl) {
+      this.settings.setInternal({ mode: 'remote', remoteUrl: url.replace(/\/+$/, '') });
+    } else {
+      this.settings.setInternal({ mode: 'local' });
+    }
+    await this.api.accountLogin(email, password);
+    return this.connect();
+  }
+
   async useLocal(): Promise<ConnState> {
     this.settings.setInternal({ mode: 'local' });
     return this.connect();
@@ -147,7 +184,7 @@ export class Connection extends EventEmitter {
   /** Sign this app out: revoke its device on the server (best effort) and drop the tokens. */
   async forget(): Promise<ConnState> {
     const id = this.api.deviceId;
-    if (id) await this.api.revoke(id).catch(() => undefined);
+    if (id && !this.api.usesAccounts) await this.api.revoke(id).catch(() => undefined);
     await this.api.forget();
     this.stopSockets();
     this.update({ status: 'unpaired', deviceId: null });
@@ -157,7 +194,7 @@ export class Connection extends EventEmitter {
   private onAuthLost(): void {
     this.stopSockets();
     this.update({ status: 'unpaired', deviceId: null });
-    if (this.settings.get().mode === 'local') setTimeout(() => void this.connect(), 500);
+    if (this.settings.get().mode === 'local' && !this.api.usesAccounts) setTimeout(() => void this.connect(), 500);
   }
 
   private startSockets(): void {

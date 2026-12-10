@@ -12,11 +12,15 @@ interface SessionState {
   ready: boolean;
   server: ServerInfo | null;
   paired: boolean;
+  accountMode: boolean;
   authLost: boolean;
   connection: Connection;
   telemetry: WsTelemetry | null;
   bootstrap: () => Promise<void>;
   pair: (args: { code: string; urls: string[]; name?: string }) => Promise<ServerInfo>;
+  registerAccount: (url: string, email: string, password: string) => Promise<void>;
+  verifyAccount: (email: string, code: string) => Promise<boolean>;
+  loginAccount: (url: string, email: string, password: string) => Promise<void>;
   /** Try every known URL and switch to the first that answers (LAN ↔ Tailscale roaming). */
   reprobe: () => Promise<boolean>;
   forget: () => Promise<void>;
@@ -35,6 +39,7 @@ export const useSession = create<SessionState>((set, get) => ({
   ready: false,
   server: null,
   paired: false,
+  accountMode: false,
   authLost: false,
   connection: 'unknown',
   telemetry: null,
@@ -44,7 +49,9 @@ export const useSession = create<SessionState>((set, get) => ({
     const server = await loadServer().catch(() => null);
     if (server) api.setBaseUrl(server.active);
     await api.init().catch(() => undefined);
-    set({ server, paired: !!server && api.isPaired, ready: true });
+    if (server) await api.health().catch(() => set({ connection: 'offline' }));
+    set({ server, paired: !!server && api.isPaired, accountMode: api.usesAccounts,
+      connection: server && api.usesAccounts ? 'online' : get().connection, ready: true });
   },
 
   pair: async ({ code, urls, name }) => {
@@ -61,11 +68,35 @@ export const useSession = create<SessionState>((set, get) => ({
     return server;
   },
 
+  registerAccount: async (url, email, password) => {
+    const active = normalizeServerUrl(url);
+    if (!active) throw new Error('Invalid server address');
+    api.setBaseUrl(active);
+    const health = await api.health();
+    if (health.auth_mode !== 'email') throw new Error('This server does not use email accounts');
+    set({ accountMode: true });
+    await api.accountRegister(email, password);
+  },
+  verifyAccount: async (email, code) => (await api.accountVerify(email, code)).verified,
+  loginAccount: async (url, email, password) => {
+    const active = normalizeServerUrl(url);
+    if (!active) throw new Error('Invalid server address');
+    api.setBaseUrl(active);
+    const health = await api.health();
+    if (health.auth_mode !== 'email') throw new Error('This server does not use email accounts');
+    await api.accountLogin(email, password);
+    const server: ServerInfo = { name: active, active, urls: [active] };
+    await saveServer(server);
+    set({ server, paired: true, accountMode: true, authLost: false, connection: 'online' });
+  },
+
   reprobe: async () => {
     const s = get().server;
     if (!s) return false;
     const active = await api.probe(s.urls);
     if (!active) return false;
+    api.setBaseUrl(active);
+    await api.health();
     if (active !== s.active) {
       const next = { ...s, active };
       api.setBaseUrl(active);
@@ -77,11 +108,11 @@ export const useSession = create<SessionState>((set, get) => ({
 
   forget: async () => {
     const id = api.deviceId;
-    if (id) await api.revoke(id).catch(() => undefined);
+    if (id && !api.usesAccounts) await api.revoke(id).catch(() => undefined);
     await api.forget();
     await saveServer(null);
     api.setBaseUrl(null);
-    set({ server: null, paired: false, authLost: false, connection: 'unknown', telemetry: null });
+    set({ server: null, paired: false, accountMode: false, authLost: false, connection: 'unknown', telemetry: null });
   },
 
   setConnection: (connection) => { if (get().connection !== connection) set({ connection }); },

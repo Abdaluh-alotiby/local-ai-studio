@@ -26,6 +26,15 @@ file cache. "Warm" means the model was already in VRAM.
 | Wan 2.2 TI2V 5B | balanced | 1280×704, 73 frames, 20 steps | 132.3 s | 129.4 s | 14.3 GB | 32 GB |
 | Wan 2.2 I2V 14B | draft | 640×368, 49 frames, 4 steps | 28.6 s | not measured | 15.8 GB | 34 GB |
 | Wan 2.2 I2V 14B | balanced | 832×480, 81 frames, 4 steps | 68.4 s | not measured | 13.9 GB | 46 GB |
+| Qwen-Image 2.1 | balanced | 1328×1328, 25 steps | 20.6 s | 16.1 s | 15.9 GB | 32 GB |
+| Ming-Image 0.2 | balanced | 1536×1536, 12 steps | 19.5 s | 8.6 s | 15.8 GB | 37 GB |
+| Ming-Image 0.2 | high | 2048×2048, 12 steps | 24.8 s | not measured | 15.7 GB | 37 GB |
+| MiniMax H3-Image | balanced | 1536×1536, 6 steps | 17.0 s | 3.7 s | 15.8 GB | 44 GB |
+| MiniMax H3-Image | high | 2048×2048, 6 steps | 16.0 s | not measured | 15.8 GB | 44 GB |
+
+The three large image models were also given a poster prompt with three lines of text
+(`qwen21-text`, `ming-text`, `h3img-text`): all three spelled every word correctly, in
+20.7 s, 16.8 s and 14.3 s from unloaded.
 
 Reading the numbers:
 
@@ -41,6 +50,10 @@ Reading the numbers:
   same process.
 - **The 14B model needs 64 GB of RAM.** Its two 14.3 GB experts take turns in VRAM and wait in
   system RAM; balanced peaked at 46 GB.
+- **H3-Image is the fastest large image model once loaded, and the most RAM-hungry.** Its
+  Qwen3-VL 32B text encoder waits in system RAM (ComfyUI held 15 GB; the system peaked at 44 GB),
+  so on a 32 GB PC it would page. Ming-Image's unloaded time is mostly its 19.5 GB text encoder
+  (6 to 9 s); once loaded, a 1536×1536 picture takes 7 s.
 - **Draft 14B is within 0.5 GB of full VRAM.** Another GPU-heavy app can push it into the
   driver's system-memory fallback, which the stall watchdog then reports as `gpu_stalled`.
 
@@ -77,3 +90,41 @@ switching, idle unload, CUDA out-of-memory recovery (including another app grabb
 mid-job), and recovery from a ComfyUI crash followed by a retry. It writes
 `benchmarks/e2e-report.json`. `python -m studio.api_sweep` calls every endpoint, including the
 error cases, and checks each status code and error code.
+
+## Film director: scenes (1) against shots (2)
+
+One story (a detective, a courier, a letter handed over, read and burned; 30 s, 6 shots, "fast" LTX-2.5,
+"balanced" size), the same character and place pictures, on the RTX 5080. Director 2 ran twice: before and after
+each shot size spelled out what fills the frame (`studio.director.FRAMING`). Scores are from one fixed
+checker prompt (Qwen3-VL 8B, the film director's own model) applied to every film's final frames and clips
+afterwards; 1-5, 3 = acceptable. Measured, not estimated; a single story, so treat small differences as noise.
+
+| | Director 1 | Director 2 (first) | Director 2 (framing) |
+|---|---|---|---|
+| Wall time (s) | 1030 | 980 | 920 |
+| GPU time (s) | 568 (incl. 47 drawing the cast) | 744 | 837 |
+| Planning (s) | 65 | 145 | 152 |
+| Clips filmed again by the checks | - | 3 | 1 |
+| Frames facing the room's other side | 0 | 3 | 2 |
+| Frame-to-frame difference (dhash bits of 64) | 25.8 | 32.4 | 27.4 |
+| Identity / place / same people | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 5 / 5 |
+| Frame matches its description | 4.67 | 3.0 | 3.33 |
+| Action carried out | 4.33 | 4.33 | 4.5 |
+| Clips judged idle or repetitive | 1 | 0 | 0 |
+
+What the numbers do and do not say:
+
+* Identity and place were 5 for every frame of every film: the checker cannot tell these films apart there, so
+  it shows no gain and no loss.
+* "Matches its description" is lower for director 2 because its descriptions are far stricter (lens, angle,
+  screen side, what each hand holds). The checker's notes name what the frame model does not follow: the
+  requested screen side ("framed to the left, looking right") almost never, high and low angles often not.
+* Seen side by side, director 2 with the framing words is the first to have a real close-up, an over-the-
+  shoulder shot, the letter being set alight on screen and shots from the other side of the room; director 1's
+  frames are all medium-wide from one direction.
+* The checker's "repetitive" flag contradicted itself (true next to action 5 and "problems: none"), so it only
+  rejects a clip together with an incomplete action. Motion floors (0.6, wide shots 0.4) come from these 18
+  clips (0.46-1.82).
+
+Not done: depth, pose or segmentation guidance (no such ComfyUI nodes are installed), and LTX last-frame
+guides (`LTXVAddGuide`) for continuous shots, which start from the previous clip's last frame instead.

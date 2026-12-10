@@ -1,0 +1,73 @@
+{
+  "id": "vl_describe",
+  "version": 1,
+  "description": "Film: continuity notes for one reference picture of a character or the place (Qwen3-VL 8B).",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "2": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "image": [
+          "10",
+          0
+        ],
+        "prompt": "",
+        "max_length": 400,
+        "sampling_mode": "off",
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You write continuity notes for a film crew so that a character or place looks the same in every shot. Describe only what you can see. Reply with one plain paragraph, no preamble, no lists, at most 90 words."
+      }
+    },
+    "3": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": [
+          "2",
+          0
+        ]
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "2",
+        "prompt"
+      ]
+    ],
+    "seed": [],
+    "input_image": [
+      [
+        "10",
+        "image"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "2"
+    ]
+  },
+  "output": {
+    "node": "3",
+    "kind": "text"
+  }
+}

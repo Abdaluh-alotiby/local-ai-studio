@@ -297,6 +297,157 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/films": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Films */
+        get: operations["list_films_api_v1_films_get"];
+        put?: never;
+        /** Create Film */
+        post: operations["create_film_api_v1_films_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Film */
+        get: operations["get_film_api_v1_films__film_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Film
+         * @description Forget the film. Its pictures and videos stay in the gallery.
+         */
+        delete: operations["delete_film_api_v1_films__film_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Film */
+        patch: operations["edit_film_api_v1_films__film_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Film */
+        post: operations["cancel_film_api_v1_films__film_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}/frames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Frames
+         * @description Storyboard approved: draw each scene's first frame.
+         */
+        post: operations["make_frames_api_v1_films__film_id__frames_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Film */
+        post: operations["retry_film_api_v1_films__film_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}/scenes/{scene_id}/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redo Scene */
+        post: operations["redo_scene_api_v1_films__film_id__scenes__scene_id__redo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}/storyboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rewrite Storyboard
+         * @description Write a new storyboard from the same idea and cast.
+         */
+        post: operations["rewrite_storyboard_api_v1_films__film_id__storyboard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/films/{film_id}/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Videos
+         * @description Frames approved: make each scene's video, then join them into the film.
+         */
+        post: operations["make_videos_api_v1_films__film_id__videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/generate/image": {
         parameters: {
             query?: never;
@@ -397,7 +548,11 @@ export interface paths {
         get: operations["get_job_api_v1_jobs__job_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Job
+         * @description Remove a finished job from the history and move what it made to the trash (recoverable).
+         */
+        delete: operations["delete_job_api_v1_jobs__job_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -431,6 +586,26 @@ export interface paths {
         get: operations["job_preview_api_v1_jobs__job_id__preview_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Job
+         * @description Undo a delete: the job comes back to the history and what the delete trashed comes back out of the trash.
+         */
+        post: operations["restore_job_api_v1_jobs__job_id__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -488,6 +663,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Purge Media
+         * @description Delete permanently: items already in the trash leave the studio, and their files go to the PC's Recycle
+         *     Bin (restorable there with Windows). Items a queued or running job still reads are skipped.
+         */
+        post: operations["purge_media_api_v1_media_purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Media
+         * @description Undo a delete: bring pictures and videos back out of the trash.
+         */
+        post: operations["restore_media_api_v1_media_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/upload": {
         parameters: {
             query?: never;
@@ -499,6 +715,23 @@ export interface paths {
         put?: never;
         /** Upload */
         post: operations["upload_api_v1_media_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/upload-video": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Video */
+        post: operations["upload_video_api_v1_media_upload_video_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -723,6 +956,333 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Personas */
+        get: operations["list_personas_api_v1_personas_get"];
+        put?: never;
+        /** Create Persona */
+        post: operations["create_persona_api_v1_personas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Persona */
+        get: operations["get_persona_api_v1_personas__persona_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Persona
+         * @description To the trash (soft delete). Pictures already in the gallery stay there.
+         */
+        delete: operations["delete_persona_api_v1_personas__persona_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Persona */
+        patch: operations["edit_persona_api_v1_personas__persona_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * More Candidates
+         * @description Draw 4 new faces to choose from.
+         */
+        post: operations["more_candidates_api_v1_personas__persona_id__candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose Face
+         * @description Pick the face of a made-up persona; the studio then builds its identity.
+         */
+        post: operations["choose_face_api_v1_personas__persona_id__choose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/clips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Clip */
+        post: operations["make_clip_api_v1_personas__persona_id__clips_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Pictures */
+        post: operations["make_pictures_api_v1_personas__persona_id__pictures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild Persona
+         * @description Build the identity again from the same face (new sheets, print and card).
+         */
+        post: operations["rebuild_persona_api_v1_personas__persona_id__rebuild_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/shots/{shot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Shot
+         * @description Forget a picture or clip. If it reached the gallery, it stays there.
+         */
+        delete: operations["remove_shot_api_v1_personas__persona_id__shots__shot_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/personas/{persona_id}/shots/{shot_id}/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redo Shot */
+        post: operations["redo_shot_api_v1_personas__persona_id__shots__shot_id__redo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projects */
+        get: operations["projects_api_v1_pixel_projects_get"];
+        put?: never;
+        /** Create Project */
+        post: operations["create_project_api_v1_pixel_projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Detail */
+        get: operations["project_detail_api_v1_pixel_projects__project_id__get"];
+        /** Save Project */
+        put: operations["save_project_api_v1_pixel_projects__project_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}/assets/{asset_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Image */
+        post: operations["import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Project */
+        get: operations["export_project_api_v1_pixel_projects__project_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Project Jobs */
+        get: operations["project_jobs_api_v1_pixel_projects__project_id__jobs_get"];
+        put?: never;
+        /** Project Generate */
+        post: operations["project_generate_api_v1_pixel_projects__project_id__jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}/jobs/{job_id}/candidates/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pixel Candidate */
+        get: operations["pixel_candidate_api_v1_pixel_projects__project_id__jobs__job_id__candidates__media_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Project Job */
+        post: operations["retry_project_job_api_v1_pixel_projects__project_id__jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/projects/{project_id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Project */
+        post: operations["open_project_api_v1_pixel_projects__project_id__open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pixel/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Runtime */
+        get: operations["runtime_api_v1_pixel_runtime_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/presets": {
         parameters: {
             query?: never;
@@ -757,6 +1317,28 @@ export interface paths {
         head?: never;
         /** Patch Preset */
         patch: operations["patch_preset_api_v1_presets__pid__patch"];
+        trace?: never;
+    };
+    "/api/v1/prompts/expand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Expand Prompt
+         * @description Turn a short idea into a full prompt with the uncensored prompt writer. Returns a text job: when it
+         *     completes, its ``output_text`` is the prompt. Sexual content involving minors or real, named people is
+         *     always refused (studio.prompts), here and again on the model's answer.
+         */
+        post: operations["expand_prompt_api_v1_prompts_expand_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/system/gpu": {
@@ -985,8 +1567,33 @@ export interface components {
             /** Total S */
             total_s?: number | null;
         };
+        /** BodyCheck */
+        BodyCheck: {
+            /**
+             * Drift
+             * @description Each proportion's drift from the stored one (share)
+             */
+            drift: {
+                [key: string]: number;
+            };
+            /**
+             * Ok
+             * @description None when the body is not in frame
+             */
+            ok: boolean | null;
+        };
+        /** Body_import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post */
+        Body_import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_api_v1_media_upload_post */
         Body_upload_api_v1_media_upload_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_upload_video_api_v1_media_upload_video_post */
+        Body_upload_video_api_v1_media_upload_video_post: {
             /** File */
             file: string;
         };
@@ -1012,6 +1619,85 @@ export interface components {
             tasks: {
                 [key: string]: components["schemas"]["TaskCapability"];
             };
+        };
+        /** CastOut */
+        CastOut: {
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Media Ids */
+            media_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @description What the director saw in the picture
+             */
+            notes: string | null;
+            /**
+             * Ref Media Id
+             * @description The picture every scene uses (yours, or one drawn for you)
+             */
+            ref_media_id: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "character" | "place";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "queued" | "working" | "done" | "failed";
+        };
+        /** CharacterIn */
+        CharacterIn: {
+            /**
+             * Description
+             * @description Looks and personality; needed without pictures
+             * @default
+             */
+            description?: string;
+            /**
+             * Media Ids
+             * @description Pictures of them (the first is used for every scene)
+             */
+            media_ids?: string[];
+            /** Name */
+            name: string;
+        };
+        /** ChooseBody */
+        ChooseBody: {
+            /**
+             * Media Id
+             * @description One of the candidates, or another picture this studio drew
+             */
+            media_id: string;
+        };
+        /** ClipBody */
+        ClipBody: {
+            /**
+             * Action
+             * @default
+             */
+            action?: string;
+            /**
+             * Line
+             * @description What they say (talk)
+             * @default
+             */
+            line?: string;
+            /**
+             * Media Id
+             * @description One of this persona's pictures
+             */
+            media_id: string;
+            /**
+             * Motion
+             * @enum {string}
+             */
+            motion: "talk" | "move";
         };
         /** CollectionBody */
         CollectionBody: {
@@ -1143,6 +1829,18 @@ export interface components {
             /** Request Id */
             request_id?: string | null;
         };
+        /** ExpandBody */
+        ExpandBody: {
+            /** Idea */
+            idea: string;
+            /** Input Media Id */
+            input_media_id?: string | null;
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "image" | "video";
+        };
         /** Features */
         Features: {
             /** Audio */
@@ -1159,6 +1857,121 @@ export interface components {
             lora: boolean;
             /** Seed */
             seed: boolean;
+        };
+        /** FilmCreate */
+        FilmCreate: {
+            /** Characters */
+            characters?: components["schemas"]["CharacterIn"][];
+            /** Idea */
+            idea: string;
+            place?: components["schemas"]["PlaceIn"] | null;
+            /**
+             * Quality
+             * @default fast
+             * @enum {string}
+             */
+            quality?: "fast" | "best";
+            /**
+             * Scenes
+             * @description How many scenes; by default one per ~6 s
+             */
+            scenes?: number | null;
+            /**
+             * Seconds
+             * @description About how long the film should be
+             * @default 30
+             */
+            seconds?: number;
+            /**
+             * Size
+             * @default balanced
+             * @enum {string}
+             */
+            size?: "draft" | "balanced" | "high";
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** FilmEdit */
+        FilmEdit: {
+            /** Scenes */
+            scenes?: components["schemas"]["SceneIn"][] | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** FilmList */
+        FilmList: {
+            /** Items */
+            items: components["schemas"]["FilmOut"][];
+        };
+        /** FilmOut */
+        FilmOut: {
+            /** Cast */
+            cast: components["schemas"]["CastOut"][];
+            /** Created At */
+            created_at: string;
+            /**
+             * Director
+             * @description 1: scenes; 2: shots with a carried world state and checks
+             * @default 1
+             */
+            director?: number;
+            /** Earlier Cuts */
+            earlier_cuts: string[];
+            /** Error */
+            error: string | null;
+            /** Final Media Id */
+            final_media_id: string | null;
+            /** Id */
+            id: string;
+            /** Idea */
+            idea: string;
+            /**
+             * Plan Notes
+             * @description What the director's review noticed
+             */
+            plan_notes?: string[];
+            progress: components["schemas"]["FilmProgress"];
+            /**
+             * Quality
+             * @enum {string}
+             */
+            quality: "fast" | "best";
+            /** Scene Count */
+            scene_count: number;
+            /** Scenes */
+            scenes: components["schemas"]["SceneOut"][];
+            /** Seconds */
+            seconds: number;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "draft" | "balanced" | "high";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planning" | "review" | "framing" | "frames" | "filming" | "assembling" | "completed" | "failed" | "cancelled";
+            /** Storyboard Job Id */
+            storyboard_job_id: string | null;
+            /** Style */
+            style: string | null;
+            /** Title */
+            title: string;
+            /** Total S */
+            total_s: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** FilmProgress */
+        FilmProgress: {
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
         };
         /** GenerateBody */
         GenerateBody: {
@@ -1238,6 +2051,17 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** IdentityCard */
+        IdentityCard: {
+            /** Age */
+            age?: number | null;
+            /** Body */
+            body?: string | null;
+            /** Face */
+            face?: string | null;
+            /** Hair */
+            hair?: string | null;
+        };
         /** InferenceStatus */
         InferenceStatus: {
             comfyui: components["schemas"]["ComfyHealth"];
@@ -1268,7 +2092,7 @@ export interface components {
              * Task
              * @enum {string}
              */
-            task: "text_to_image" | "image_to_image" | "image_to_video" | "text_to_video";
+            task: "text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "image_expand";
         };
         /** JobCreated */
         JobCreated: {
@@ -1278,6 +2102,15 @@ export interface components {
              */
             created: boolean;
             job: components["schemas"]["JobOut"];
+        };
+        /** JobDeleted */
+        JobDeleted: {
+            /** Deleted */
+            deleted: string;
+            /** Media Trashed */
+            media_trashed: string[];
+            /** Recoverable */
+            recoverable: boolean;
         };
         /** JobError */
         JobError: {
@@ -1309,6 +2142,11 @@ export interface components {
             /** Model Id */
             model_id: string;
             /**
+             * Output Text
+             * @description The result of a text task, such as a written prompt
+             */
+            output_text?: string | null;
+            /**
              * Params
              * @description Fully resolved parameters, including the seed actually used
              */
@@ -1317,6 +2155,11 @@ export interface components {
             };
             /** Preset */
             preset: string | null;
+            /**
+             * Preview Version
+             * @description Version of the current temporary preview frame
+             */
+            preview_version?: number | null;
             /** Priority */
             priority: number;
             /**
@@ -1349,7 +2192,7 @@ export interface components {
              * Task
              * @enum {string}
              */
-            task: "text_to_image" | "image_to_image" | "image_to_video" | "text_to_video";
+            task: "text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot";
             /** Template */
             template: string;
             /**
@@ -1449,7 +2292,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "input" | "output";
+            role: "input" | "output" | "work";
             /** Source Media Ids */
             source_media_ids: string[];
             /** Title */
@@ -1464,6 +2307,24 @@ export interface components {
             favorite?: boolean | null;
             /** Title */
             title?: string | null;
+        };
+        /** MediaPurged */
+        MediaPurged: {
+            /**
+             * Purged
+             * @description Removed from the studio; their files are in the PC's Recycle Bin
+             */
+            purged: string[];
+            /**
+             * Skipped
+             * @description Not in the trash, used by a queued job, or Windows could not move them
+             */
+            skipped: string[];
+        };
+        /** MediaRestored */
+        MediaRestored: {
+            /** Restored */
+            restored: string[];
         };
         /** MediaUrls */
         MediaUrls: {
@@ -1552,7 +2413,7 @@ export interface components {
             /** Resident */
             resident: boolean;
             /** Tasks */
-            tasks: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video")[];
+            tasks: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot")[];
             /** Version */
             version: string;
         };
@@ -1608,7 +2469,7 @@ export interface components {
             /** Step */
             step?: number | null;
             /** Tasks */
-            tasks?: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video")[] | null;
+            tasks?: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot")[] | null;
             /**
              * Type
              * @enum {string}
@@ -1619,6 +2480,485 @@ export interface components {
         Paused: {
             /** Paused */
             paused: boolean;
+        };
+        /** PersonaCheck */
+        PersonaCheck: {
+            body?: components["schemas"]["BodyCheck"] | null;
+            /** Body Ok */
+            body_ok?: boolean | null;
+            /**
+             * Checked
+             * @description False when the checker could not run
+             * @default true
+             */
+            checked?: boolean;
+            /**
+             * Discarded
+             * @description Why the safeguard threw this try away
+             */
+            discarded?: string | null;
+            /**
+             * Face Match
+             * @description Face print similarity to the stored face
+             */
+            face_match?: number | null;
+            /** Face Ok */
+            face_ok?: boolean | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Ok
+             * @default false
+             */
+            ok?: boolean;
+            /**
+             * Vl Body
+             * @description The vision model's build score, 0-10
+             */
+            vl_body?: number | null;
+            /**
+             * Vl Face
+             * @description The vision model's face score, 0-10
+             */
+            vl_face?: number | null;
+        };
+        /** PersonaCreate */
+        PersonaCreate: {
+            /**
+             * Age
+             * @description Made-up personas are 18 or over; under 18 is always Safe
+             */
+            age: number;
+            /**
+             * Consent
+             * @description Photos only: 'self' = I am the adult in these photos and agree; 'child' = this is my child and I am the parent
+             */
+            consent?: ("self" | "child") | null;
+            /**
+             * Description
+             * @description How they look (needed for a made-up one)
+             * @default
+             */
+            description?: string;
+            /** Name */
+            name: string;
+            /**
+             * Photo Media Ids
+             * @description Uploaded photos of the person; the first is the face used
+             */
+            photo_media_ids?: string[];
+            /**
+             * Source
+             * @default made
+             * @enum {string}
+             */
+            source?: "made" | "photos";
+            /**
+             * Style
+             * @description Their usual style, kept in every prompt
+             * @default
+             */
+            style?: string;
+            /**
+             * Voice
+             * @description How they sound in talking clips
+             * @default
+             */
+            voice?: string;
+        };
+        /** PersonaEdit */
+        PersonaEdit: {
+            /** Name */
+            name?: string | null;
+            /** Style */
+            style?: string | null;
+            /** Voice */
+            voice?: string | null;
+        };
+        /** PersonaList */
+        PersonaList: {
+            /** Items */
+            items: components["schemas"]["PersonaOut"][];
+        };
+        /** PersonaOut */
+        PersonaOut: {
+            /** Age */
+            age: number;
+            /** Anchor Media Id */
+            anchor_media_id: string | null;
+            /** Apparent Age */
+            apparent_age: number | null;
+            /** Body Media Id */
+            body_media_id: string | null;
+            /** Body Profile */
+            body_profile: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Candidates
+             * @description Drawn faces to choose from (made-up personas)
+             */
+            candidates: string[];
+            /** Candidates Pending */
+            candidates_pending: number;
+            card: components["schemas"]["IdentityCard"] | null;
+            /** Consent */
+            consent: ("self" | "child") | null;
+            /** Created At */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Error */
+            error: string | null;
+            /** Face Media Id */
+            face_media_id: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Mode
+             * @description Set by the studio: safe for any child or young-looking face
+             * @enum {string}
+             */
+            mode: "open" | "safe";
+            /** Name */
+            name: string;
+            /** Photos */
+            photos: string[];
+            sheet_match: components["schemas"]["SheetMatch"];
+            /** Shots */
+            shots: components["schemas"]["ShotOut"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "made" | "photos";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "candidates" | "choose" | "building" | "ready" | "failed";
+            /** Style */
+            style: string;
+            /** Updated At */
+            updated_at: string;
+            /** Voice */
+            voice: string;
+        };
+        /** PicturesBody */
+        PicturesBody: {
+            /**
+             * Action
+             * @description What they do, pose, expression
+             * @default
+             */
+            action?: string;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /**
+             * Framing
+             * @default half
+             * @enum {string}
+             */
+            framing?: "close" | "half" | "full";
+            /**
+             * Outfit
+             * @default
+             */
+            outfit?: string;
+            /**
+             * Outfit Media Id
+             * @description A picture of the outfit to wear
+             */
+            outfit_media_id?: string | null;
+            /**
+             * Place
+             * @default
+             */
+            place?: string;
+            /**
+             * Place Media Id
+             * @description A picture of the place
+             */
+            place_media_id?: string | null;
+        };
+        /** PixelArchive */
+        PixelArchive: {
+            /** Archive */
+            archive: string;
+        };
+        /** PixelAsset */
+        PixelAsset: {
+            /** Animation */
+            animation: string | null;
+            /** Approved */
+            approved: boolean;
+            /** Direction */
+            direction: ("front" | "back" | "left" | "right") | null;
+            /** Frames */
+            frames: components["schemas"]["PixelFrame"][];
+            /** Height */
+            height: number;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "character" | "view" | "animation" | "background" | "tileset" | "prop" | "effect";
+            /** Loop */
+            loop: boolean;
+            /** Master Id */
+            master_id: string | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+            pivot: components["schemas"]["PixelPoint"];
+            /** Reference Id */
+            reference_id: string | null;
+            /** Tile Height */
+            tile_height: number;
+            /** Tile Width */
+            tile_width: number;
+            /** Width */
+            width: number;
+        };
+        /** PixelCandidate */
+        PixelCandidate: {
+            /** Height */
+            height: number;
+            /** Rgba */
+            rgba: string;
+            /** Width */
+            width: number;
+        };
+        /** PixelDocument */
+        PixelDocument: {
+            /** Assets */
+            assets?: components["schemas"]["PixelAsset"][];
+            /** Dismissed */
+            dismissed?: string[];
+            scene?: components["schemas"]["PixelScene"];
+            /** Selected Asset Id */
+            selected_asset_id?: string | null;
+            theme?: components["schemas"]["PixelTheme"];
+        };
+        /** PixelFrame */
+        PixelFrame: {
+            /** Duration Ms */
+            duration_ms: number;
+            /** Id */
+            id: string;
+            /** Layers */
+            layers: components["schemas"]["PixelLayer"][];
+        };
+        /** PixelJob */
+        PixelJob: {
+            /** Asset Id */
+            asset_id: string;
+            /** Base Revision */
+            base_revision: number;
+            /** Height */
+            height: number;
+            job: components["schemas"]["JobOut"];
+            /** Style Used */
+            style_used: string;
+            /** Width */
+            width: number;
+        };
+        /** PixelJobs */
+        PixelJobs: {
+            /** Items */
+            items: components["schemas"]["PixelJob"][];
+        };
+        /** PixelLayer */
+        PixelLayer: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Rgba */
+            rgba: string | null;
+            /** Visible */
+            visible: boolean;
+        };
+        /** PixelName */
+        PixelName: {
+            /** Name */
+            name: string;
+        };
+        /** PixelPlacement */
+        PixelPlacement: {
+            /** Asset Id */
+            asset_id: string;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "front" | "back" | "left" | "right";
+            /** Id */
+            id: string;
+            /**
+             * Layer
+             * @enum {string}
+             */
+            layer: "tile" | "object";
+            /** Tile X */
+            tile_x: number;
+            /** Tile Y */
+            tile_y: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** PixelPoint */
+        PixelPoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** PixelProject */
+        PixelProject: {
+            document: components["schemas"]["PixelDocument"];
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** PixelProjects */
+        PixelProjects: {
+            /** Active */
+            active: string | null;
+            /** Items */
+            items: components["schemas"]["PixelSummary"][];
+        };
+        /** PixelQueue */
+        PixelQueue: {
+            /** Asset Id */
+            asset_id: string;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** Model Id */
+            model_id: string;
+            /** Motion */
+            motion?: ("view" | "walk" | "punch") | null;
+            /**
+             * Prompt
+             * @default
+             */
+            prompt?: string;
+            /** Reference Ids */
+            reference_ids?: string[];
+        };
+        /** PixelReference */
+        PixelReference: {
+            /** Asset Id */
+            asset_id: string;
+            /** Guide */
+            guide: string;
+        };
+        /** PixelRuntime */
+        PixelRuntime: {
+            /** Actions */
+            actions: string[];
+            /** Anim Installed */
+            anim_installed: boolean;
+            /** Canvas Installed */
+            canvas_installed: boolean;
+            /** Directions */
+            directions: {
+                [key: string]: number;
+            };
+            /** Sizes */
+            sizes: number[];
+        };
+        /** PixelSave */
+        PixelSave: {
+            document: components["schemas"]["PixelDocument"];
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+        };
+        /** PixelScene */
+        PixelScene: {
+            /** Background Id */
+            background_id?: string | null;
+            /**
+             * Grid
+             * @default 16
+             */
+            grid?: number;
+            /**
+             * Height
+             * @default 10
+             */
+            height?: number;
+            /** Placements */
+            placements?: components["schemas"]["PixelPlacement"][];
+            /**
+             * Width
+             * @default 16
+             */
+            width?: number;
+        };
+        /** PixelSummary */
+        PixelSummary: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /** PixelTheme */
+        PixelTheme: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Details
+             * @default
+             */
+            details?: string;
+            /**
+             * Lighting
+             * @default
+             */
+            lighting?: string;
+            /** Palette */
+            palette?: string[];
+            /**
+             * Pixel Scale
+             * @default 1
+             */
+            pixel_scale?: number;
+            /** References */
+            references?: components["schemas"]["PixelReference"][];
+        };
+        /** PlaceIn */
+        PlaceIn: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Media Ids */
+            media_ids?: string[];
         };
         /** PresetBody */
         PresetBody: {
@@ -1675,6 +3015,14 @@ export interface components {
             /** Running */
             running: number;
         };
+        /** RedoBody */
+        RedoBody: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "frame" | "video";
+        };
         /** RefreshBody */
         RefreshBody: {
             /** Refresh Token */
@@ -1684,6 +3032,27 @@ export interface components {
         RemovedFiles: {
             /** Removed Files */
             removed_files: string[];
+        };
+        /** RequestOut */
+        RequestOut: {
+            /** Action */
+            action?: string | null;
+            /** Framing */
+            framing?: ("close" | "half" | "full") | null;
+            /** Line */
+            line?: string | null;
+            /** Media Id */
+            media_id?: string | null;
+            /** Motion */
+            motion?: ("talk" | "move") | null;
+            /** Outfit */
+            outfit?: string | null;
+            /** Outfit Media Id */
+            outfit_media_id?: string | null;
+            /** Place */
+            place?: string | null;
+            /** Place Media Id */
+            place_media_id?: string | null;
         };
         /** Requested */
         Requested: {
@@ -1701,6 +3070,84 @@ export interface components {
         Revoked: {
             /** Revoked */
             revoked: string;
+        };
+        /** SceneIn */
+        SceneIn: {
+            /** Characters */
+            characters?: string[];
+            /** First Frame */
+            first_frame: string;
+            /**
+             * Id
+             * @description Keep an existing scene; leave out for a new one
+             */
+            id?: string | null;
+            /** Motion */
+            motion: string;
+            /** Seconds */
+            seconds: number;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+        };
+        /** SceneOut */
+        SceneOut: {
+            /** Characters */
+            characters: string[];
+            clip_check?: components["schemas"]["ShotCheck"] | null;
+            /** Clip Media Id */
+            clip_media_id: string | null;
+            /**
+             * Clip State
+             * @enum {string}
+             */
+            clip_state: "waiting" | "queued" | "working" | "done" | "failed";
+            /** End S */
+            end_s: number;
+            /** First Frame */
+            first_frame: string;
+            frame_check?: components["schemas"]["ShotCheck"] | null;
+            /**
+             * Frame From
+             * @description 'previous': the shot keeps rolling from the last frame of the shot before
+             */
+            frame_from?: "previous" | null;
+            /** Frame Media Id */
+            frame_media_id: string | null;
+            /**
+             * Frame State
+             * @enum {string}
+             */
+            frame_state: "waiting" | "queued" | "working" | "done" | "failed";
+            /** Id */
+            id: string;
+            /**
+             * Job Id
+             * @description The job working on this scene right now
+             */
+            job_id: string | null;
+            /** Motion */
+            motion: string;
+            /**
+             * Purpose
+             * @description Director 2: why the shot is in the film
+             */
+            purpose?: string | null;
+            /** Seconds */
+            seconds: number;
+            /**
+             * Shot
+             * @description Director 2: the shot in film words (type, angle, move, cut)
+             */
+            shot?: string | null;
+            /** Start S */
+            start_s: number;
+            /** Summary */
+            summary: string;
+            /** Transition */
+            transition?: ("cut" | "continuous" | "match_cut" | "time_jump") | null;
         };
         /** ServerIdentity */
         ServerIdentity: {
@@ -1728,6 +3175,86 @@ export interface components {
             /** Idle Unload Minutes */
             idle_unload_minutes?: number | null;
         };
+        /** SheetMatch */
+        SheetMatch: {
+            /** Body */
+            body: number | null;
+            /** Face */
+            face: number | null;
+        };
+        /** ShotCheck */
+        ShotCheck: {
+            /**
+             * Checked
+             * @description False when the checker could not run; the shot was kept unchecked
+             */
+            checked: boolean;
+            /**
+             * Motion
+             * @description Mean luma change between frames (0-255); near 0 is a still picture
+             */
+            motion: number | null;
+            /** Note */
+            note: string | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Same As Previous
+             * @description The frame's composition repeats the shot before (difference hash)
+             */
+            same_as_previous: boolean;
+            /**
+             * Scores
+             * @description 1 (wrong) to 5 (exactly right), as the vision model judged
+             */
+            scores: {
+                [key: string]: number;
+            };
+            /**
+             * Still
+             * @description The clip barely moves (motion below the director's threshold)
+             */
+            still: boolean;
+            /** Tries */
+            tries: number;
+        };
+        /** ShotOut */
+        ShotOut: {
+            check: components["schemas"]["PersonaCheck"] | null;
+            /** Created At */
+            created_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Job Id
+             * @description The job running now, if any
+             */
+            job_id: string | null;
+            /** Job Status */
+            job_status: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "picture" | "clip";
+            /**
+             * Media Id
+             * @description The kept picture or clip (when done)
+             */
+            media_id: string | null;
+            /** Prompt */
+            prompt: string | null;
+            request: components["schemas"]["RequestOut"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "writing" | "drawing" | "filming" | "checking" | "done" | "failed" | "blocked";
+            /** Tries */
+            tries: number;
+        };
         /** StorageEntry */
         StorageEntry: {
             /** Free Gb */
@@ -1748,8 +3275,20 @@ export interface components {
         };
         /** TaskCapability */
         TaskCapability: {
+            /**
+             * Input Images
+             * @default 0
+             */
+            input_images?: number;
             /** Needs Input Image */
             needs_input_image: boolean;
+            /**
+             * Needs Input Video
+             * @default false
+             */
+            needs_input_video?: boolean;
+            /** Overlap Frames */
+            overlap_frames?: number | null;
             /** Params */
             params: {
                 [key: string]: components["schemas"]["ParamSpecOut"];
@@ -2689,6 +4228,475 @@ export interface operations {
             };
         };
     };
+    list_films_api_v1_films_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_film_api_v1_films_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilmCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_film_api_v1_films__film_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_film_api_v1_films__film_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_film_api_v1_films__film_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilmEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_film_api_v1_films__film_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_frames_api_v1_films__film_id__frames_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_film_api_v1_films__film_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    redo_scene_api_v1_films__film_id__scenes__scene_id__redo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+                scene_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedoBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rewrite_storyboard_api_v1_films__film_id__storyboard_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_videos_api_v1_films__film_id__videos_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                film_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     generate_image_api_v1_generate_image_post: {
         parameters: {
             query?: never;
@@ -2993,6 +5001,48 @@ export interface operations {
             };
         };
     };
+    delete_job_api_v1_jobs__job_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDeleted"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     cancel_job_api_v1_jobs__job_id__cancel_post: {
         parameters: {
             query?: never;
@@ -3077,6 +5127,48 @@ export interface operations {
             };
         };
     };
+    restore_job_api_v1_jobs__job_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     retry_job_api_v1_jobs__job_id__retry_post: {
         parameters: {
             query?: never;
@@ -3130,6 +5222,8 @@ export interface operations {
                 sort?: string;
                 limit?: number;
                 cursor?: string | null;
+                /** @description List what is in the trash instead (restore with POST /media/restore) */
+                trashed?: boolean;
             };
             header?: {
                 authorization?: string | null;
@@ -3212,6 +5306,94 @@ export interface operations {
             };
         };
     };
+    purge_media_api_v1_media_purge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchDelete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaPurged"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore_media_api_v1_media_restore_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchDelete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaRestored"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     upload_api_v1_media_upload_post: {
         parameters: {
             query?: never;
@@ -3224,6 +5406,50 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_upload_api_v1_media_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_video_api_v1_media_upload_video_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_video_api_v1_media_upload_video_post"];
             };
         };
         responses: {
@@ -3936,6 +6162,1048 @@ export interface operations {
             };
         };
     };
+    list_personas_api_v1_personas_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_persona_api_v1_personas_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonaCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_persona_api_v1_personas__persona_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_persona_api_v1_personas__persona_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_persona_api_v1_personas__persona_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonaEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    more_candidates_api_v1_personas__persona_id__candidates_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    choose_face_api_v1_personas__persona_id__choose_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_clip_api_v1_personas__persona_id__clips_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClipBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    make_pictures_api_v1_personas__persona_id__pictures_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PicturesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rebuild_persona_api_v1_personas__persona_id__rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_shot_api_v1_personas__persona_id__shots__shot_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+                shot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    redo_shot_api_v1_personas__persona_id__shots__shot_id__redo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                persona_id: string;
+                shot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonaOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    projects_api_v1_pixel_projects_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelProjects"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_project_api_v1_pixel_projects_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PixelName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelProject"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    project_detail_api_v1_pixel_projects__project_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelProject"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_project_api_v1_pixel_projects__project_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PixelSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelProject"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post: {
+        parameters: {
+            query?: {
+                conversion?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelCandidate"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_project_api_v1_pixel_projects__project_id__export_get: {
+        parameters: {
+            query?: {
+                asset?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelArchive"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    project_jobs_api_v1_pixel_projects__project_id__jobs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelJobs"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    project_generate_api_v1_pixel_projects__project_id__jobs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PixelQueue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelJobs"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pixel_candidate_api_v1_pixel_projects__project_id__jobs__job_id__candidates__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                job_id: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelCandidate"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    retry_project_job_api_v1_pixel_projects__project_id__jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelJob"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_project_api_v1_pixel_projects__project_id__open_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelProject"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    runtime_api_v1_pixel_runtime_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelRuntime"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_presets_api_v1_presets_get: {
         parameters: {
             query?: never;
@@ -4086,6 +7354,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PresetOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    expand_prompt_api_v1_prompts_expand_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpandBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
                 };
             };
             /** @description Client Error */

@@ -24,7 +24,7 @@ export default function Home() {
   const server = useSession((s) => s.server);
   const connection = useSession((s) => s.connection);
   const jobsMap = useJobs((s) => s.jobs);
-  const active = useMemo(() => Object.values(jobsMap).filter((j) => !isTerminal(j.status))
+  const active = useMemo(() => Object.values(jobsMap).filter((j) => !isTerminal(j.status) && j.task !== 'prompt_expand')
     .sort((a, b) => a.created_at.localeCompare(b.created_at)), [jobsMap]);
   const recent = useQuery({ queryKey: qk.media({ home: true }), queryFn: () => api.media({ limit: 12 }) });
   const [refreshing, setRefreshing] = useState(false);

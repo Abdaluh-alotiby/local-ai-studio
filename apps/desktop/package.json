@@ -1,6 +1,6 @@
 {
   "name": "@las/desktop",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Local AI Studio for Windows: backend control, pairing host, and the same create/gallery/models flows as the phone app",
   "author": "Local AI Studio contributors",

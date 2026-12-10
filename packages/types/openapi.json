@@ -178,6 +178,50 @@
         "title": "BenchmarkRow",
         "type": "object"
       },
+      "BodyCheck": {
+        "properties": {
+          "drift": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Each proportion's drift from the stored one (share)",
+            "title": "Drift",
+            "type": "object"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when the body is not in frame",
+            "title": "Ok"
+          }
+        },
+        "required": [
+          "drift",
+          "ok"
+        ],
+        "title": "BodyCheck",
+        "type": "object"
+      },
+      "Body_import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post",
+        "type": "object"
+      },
       "Body_upload_api_v1_media_upload_post": {
         "properties": {
           "file": {
@@ -190,6 +234,20 @@
           "file"
         ],
         "title": "Body_upload_api_v1_media_upload_post",
+        "type": "object"
+      },
+      "Body_upload_video_api_v1_media_upload_video_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_video_api_v1_media_upload_video_post",
         "type": "object"
       },
       "Capabilities": {
@@ -238,6 +296,165 @@
           "features"
         ],
         "title": "Capabilities",
+        "type": "object"
+      },
+      "CastOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "media_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media Ids",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the director saw in the picture",
+            "title": "Notes"
+          },
+          "ref_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The picture every scene uses (yours, or one drawn for you)",
+            "title": "Ref Media Id"
+          },
+          "role": {
+            "enum": [
+              "character",
+              "place"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "queued",
+              "working",
+              "done",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "name",
+          "description",
+          "media_ids",
+          "ref_media_id",
+          "notes",
+          "state"
+        ],
+        "title": "CastOut",
+        "type": "object"
+      },
+      "CharacterIn": {
+        "properties": {
+          "description": {
+            "default": "",
+            "description": "Looks and personality; needed without pictures",
+            "maxLength": 600,
+            "title": "Description",
+            "type": "string"
+          },
+          "media_ids": {
+            "description": "Pictures of them (the first is used for every scene)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Media Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CharacterIn",
+        "type": "object"
+      },
+      "ChooseBody": {
+        "properties": {
+          "media_id": {
+            "description": "One of the candidates, or another picture this studio drew",
+            "title": "Media Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id"
+        ],
+        "title": "ChooseBody",
+        "type": "object"
+      },
+      "ClipBody": {
+        "properties": {
+          "action": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Action",
+            "type": "string"
+          },
+          "line": {
+            "default": "",
+            "description": "What they say (talk)",
+            "maxLength": 300,
+            "title": "Line",
+            "type": "string"
+          },
+          "media_id": {
+            "description": "One of this persona's pictures",
+            "title": "Media Id",
+            "type": "string"
+          },
+          "motion": {
+            "enum": [
+              "talk",
+              "move"
+            ],
+            "title": "Motion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_id",
+          "motion"
+        ],
+        "title": "ClipBody",
         "type": "object"
       },
       "CollectionBody": {
@@ -674,6 +891,42 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "ExpandBody": {
+        "properties": {
+          "idea": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Idea",
+            "type": "string"
+          },
+          "input_media_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Media Id"
+          },
+          "target": {
+            "enum": [
+              "image",
+              "video"
+            ],
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idea",
+          "target"
+        ],
+        "title": "ExpandBody",
+        "type": "object"
+      },
       "Features": {
         "properties": {
           "audio": {
@@ -723,6 +976,327 @@
           "first_last_frame"
         ],
         "title": "Features",
+        "type": "object"
+      },
+      "FilmCreate": {
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterIn"
+            },
+            "maxItems": 4,
+            "title": "Characters",
+            "type": "array"
+          },
+          "idea": {
+            "maxLength": 3000,
+            "minLength": 3,
+            "title": "Idea",
+            "type": "string"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "default": "fast",
+            "enum": [
+              "fast",
+              "best"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "scenes": {
+            "anyOf": [
+              {
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many scenes; by default one per ~6 s",
+            "title": "Scenes"
+          },
+          "seconds": {
+            "default": 30,
+            "description": "About how long the film should be",
+            "maximum": 120.0,
+            "minimum": 6.0,
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "size": {
+            "default": "balanced",
+            "enum": [
+              "draft",
+              "balanced",
+              "high"
+            ],
+            "title": "Size",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idea"
+        ],
+        "title": "FilmCreate",
+        "type": "object"
+      },
+      "FilmEdit": {
+        "properties": {
+          "scenes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SceneIn"
+                },
+                "maxItems": 12,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenes"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "FilmEdit",
+        "type": "object"
+      },
+      "FilmList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FilmOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FilmList",
+        "type": "object"
+      },
+      "FilmOut": {
+        "properties": {
+          "cast": {
+            "items": {
+              "$ref": "#/components/schemas/CastOut"
+            },
+            "title": "Cast",
+            "type": "array"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "director": {
+            "default": 1,
+            "description": "1: scenes; 2: shots with a carried world state and checks",
+            "title": "Director",
+            "type": "integer"
+          },
+          "earlier_cuts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Earlier Cuts",
+            "type": "array"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "final_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Media Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "idea": {
+            "title": "Idea",
+            "type": "string"
+          },
+          "plan_notes": {
+            "description": "What the director's review noticed",
+            "items": {
+              "type": "string"
+            },
+            "title": "Plan Notes",
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/FilmProgress"
+          },
+          "quality": {
+            "enum": [
+              "fast",
+              "best"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "scene_count": {
+            "title": "Scene Count",
+            "type": "integer"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/SceneOut"
+            },
+            "title": "Scenes",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "size": {
+            "enum": [
+              "draft",
+              "balanced",
+              "high"
+            ],
+            "title": "Size",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "planning",
+              "review",
+              "framing",
+              "frames",
+              "filming",
+              "assembling",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "storyboard_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storyboard Job Id"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_s": {
+            "title": "Total S",
+            "type": "number"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "idea",
+          "status",
+          "seconds",
+          "scene_count",
+          "quality",
+          "size",
+          "style",
+          "cast",
+          "scenes",
+          "total_s",
+          "progress",
+          "final_media_id",
+          "earlier_cuts",
+          "error",
+          "storyboard_job_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FilmOut",
+        "type": "object"
+      },
+      "FilmProgress": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
+        ],
+        "title": "FilmProgress",
         "type": "object"
       },
       "GenerateBody": {
@@ -918,6 +1492,56 @@
         "title": "Health",
         "type": "object"
       },
+      "IdentityCard": {
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "face": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face"
+          },
+          "hair": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hair"
+          }
+        },
+        "title": "IdentityCard",
+        "type": "object"
+      },
       "InferenceStatus": {
         "properties": {
           "comfyui": {
@@ -997,7 +1621,13 @@
               "text_to_image",
               "image_to_image",
               "image_to_video",
-              "text_to_video"
+              "text_to_video",
+              "image_fix",
+              "video_extend",
+              "video_to_video",
+              "try_on",
+              "extract_clothes",
+              "image_expand"
             ],
             "title": "Task",
             "type": "string"
@@ -1025,6 +1655,32 @@
           "created"
         ],
         "title": "JobCreated",
+        "type": "object"
+      },
+      "JobDeleted": {
+        "properties": {
+          "deleted": {
+            "title": "Deleted",
+            "type": "string"
+          },
+          "media_trashed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Media Trashed",
+            "type": "array"
+          },
+          "recoverable": {
+            "title": "Recoverable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted",
+          "media_trashed",
+          "recoverable"
+        ],
+        "title": "JobDeleted",
         "type": "object"
       },
       "JobError": {
@@ -1125,6 +1781,18 @@
             "title": "Model Id",
             "type": "string"
           },
+          "output_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The result of a text task, such as a written prompt",
+            "title": "Output Text"
+          },
           "params": {
             "additionalProperties": true,
             "description": "Fully resolved parameters, including the seed actually used",
@@ -1141,6 +1809,18 @@
               }
             ],
             "title": "Preset"
+          },
+          "preview_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the current temporary preview frame",
+            "title": "Preview Version"
           },
           "priority": {
             "title": "Priority",
@@ -1279,7 +1959,23 @@
               "text_to_image",
               "image_to_image",
               "image_to_video",
-              "text_to_video"
+              "text_to_video",
+              "image_fix",
+              "video_extend",
+              "video_to_video",
+              "try_on",
+              "extract_clothes",
+              "describe_image",
+              "storyboard",
+              "scene_keyframe",
+              "prompt_expand",
+              "shot_plan",
+              "shot_check",
+              "image_expand",
+              "persona_look",
+              "persona_write",
+              "persona_write_safe",
+              "persona_shot"
             ],
             "title": "Task",
             "type": "string"
@@ -1586,7 +2282,8 @@
           "role": {
             "enum": [
               "input",
-              "output"
+              "output",
+              "work"
             ],
             "title": "Role",
             "type": "string"
@@ -1675,6 +2372,48 @@
           }
         },
         "title": "MediaPatch",
+        "type": "object"
+      },
+      "MediaPurged": {
+        "properties": {
+          "purged": {
+            "description": "Removed from the studio; their files are in the PC's Recycle Bin",
+            "items": {
+              "type": "string"
+            },
+            "title": "Purged",
+            "type": "array"
+          },
+          "skipped": {
+            "description": "Not in the trash, used by a queued job, or Windows could not move them",
+            "items": {
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "purged",
+          "skipped"
+        ],
+        "title": "MediaPurged",
+        "type": "object"
+      },
+      "MediaRestored": {
+        "properties": {
+          "restored": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Restored",
+            "type": "array"
+          }
+        },
+        "required": [
+          "restored"
+        ],
+        "title": "MediaRestored",
         "type": "object"
       },
       "MediaUrls": {
@@ -1906,7 +2645,23 @@
                 "text_to_image",
                 "image_to_image",
                 "image_to_video",
-                "text_to_video"
+                "text_to_video",
+                "image_fix",
+                "video_extend",
+                "video_to_video",
+                "try_on",
+                "extract_clothes",
+                "describe_image",
+                "storyboard",
+                "scene_keyframe",
+                "prompt_expand",
+                "shot_plan",
+                "shot_check",
+                "image_expand",
+                "persona_look",
+                "persona_write",
+                "persona_write_safe",
+                "persona_shot"
               ],
               "type": "string"
             },
@@ -2089,7 +2844,23 @@
                     "text_to_image",
                     "image_to_image",
                     "image_to_video",
-                    "text_to_video"
+                    "text_to_video",
+                    "image_fix",
+                    "video_extend",
+                    "video_to_video",
+                    "try_on",
+                    "extract_clothes",
+                    "describe_image",
+                    "storyboard",
+                    "scene_keyframe",
+                    "prompt_expand",
+                    "shot_plan",
+                    "shot_check",
+                    "image_expand",
+                    "persona_look",
+                    "persona_write",
+                    "persona_write_safe",
+                    "persona_shot"
                   ],
                   "type": "string"
                 },
@@ -2128,6 +2899,1358 @@
           "paused"
         ],
         "title": "Paused",
+        "type": "object"
+      },
+      "PersonaCheck": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BodyCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Ok"
+          },
+          "checked": {
+            "default": true,
+            "description": "False when the checker could not run",
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "discarded": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the safeguard threw this try away",
+            "title": "Discarded"
+          },
+          "face_match": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Face print similarity to the stored face",
+            "title": "Face Match"
+          },
+          "face_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face Ok"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "ok": {
+            "default": false,
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "vl_body": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The vision model's build score, 0-10",
+            "title": "Vl Body"
+          },
+          "vl_face": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The vision model's face score, 0-10",
+            "title": "Vl Face"
+          }
+        },
+        "title": "PersonaCheck",
+        "type": "object"
+      },
+      "PersonaCreate": {
+        "properties": {
+          "age": {
+            "description": "Made-up personas are 18 or over; under 18 is always Safe",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Age",
+            "type": "integer"
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "enum": [
+                  "self",
+                  "child"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Photos only: 'self' = I am the adult in these photos and agree; 'child' = this is my child and I am the parent",
+            "title": "Consent"
+          },
+          "description": {
+            "default": "",
+            "description": "How they look (needed for a made-up one)",
+            "maxLength": 1500,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "photo_media_ids": {
+            "description": "Uploaded photos of the person; the first is the face used",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Photo Media Ids",
+            "type": "array"
+          },
+          "source": {
+            "default": "made",
+            "enum": [
+              "made",
+              "photos"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "style": {
+            "default": "",
+            "description": "Their usual style, kept in every prompt",
+            "maxLength": 600,
+            "title": "Style",
+            "type": "string"
+          },
+          "voice": {
+            "default": "",
+            "description": "How they sound in talking clips",
+            "maxLength": 300,
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "age"
+        ],
+        "title": "PersonaCreate",
+        "type": "object"
+      },
+      "PersonaEdit": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Style"
+          },
+          "voice": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voice"
+          }
+        },
+        "title": "PersonaEdit",
+        "type": "object"
+      },
+      "PersonaList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PersonaOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PersonaList",
+        "type": "object"
+      },
+      "PersonaOut": {
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "anchor_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Media Id"
+          },
+          "apparent_age": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apparent Age"
+          },
+          "body_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Media Id"
+          },
+          "body_profile": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body Profile"
+          },
+          "candidates": {
+            "description": "Drawn faces to choose from (made-up personas)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "candidates_pending": {
+            "title": "Candidates Pending",
+            "type": "integer"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "enum": [
+                  "self",
+                  "child"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "face_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face Media Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "mode": {
+            "description": "Set by the studio: safe for any child or young-looking face",
+            "enum": [
+              "open",
+              "safe"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
+          "sheet_match": {
+            "$ref": "#/components/schemas/SheetMatch"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/ShotOut"
+            },
+            "title": "Shots",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "made",
+              "photos"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "candidates",
+              "choose",
+              "building",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "voice": {
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "age",
+          "description",
+          "style",
+          "voice",
+          "source",
+          "consent",
+          "mode",
+          "status",
+          "error",
+          "photos",
+          "candidates",
+          "candidates_pending",
+          "anchor_media_id",
+          "face_media_id",
+          "body_media_id",
+          "card",
+          "apparent_age",
+          "sheet_match",
+          "body_profile",
+          "shots",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PersonaOut",
+        "type": "object"
+      },
+      "PicturesBody": {
+        "properties": {
+          "action": {
+            "default": "",
+            "description": "What they do, pose, expression",
+            "maxLength": 600,
+            "title": "Action",
+            "type": "string"
+          },
+          "count": {
+            "default": 1,
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "framing": {
+            "default": "half",
+            "enum": [
+              "close",
+              "half",
+              "full"
+            ],
+            "title": "Framing",
+            "type": "string"
+          },
+          "outfit": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Outfit",
+            "type": "string"
+          },
+          "outfit_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A picture of the outfit to wear",
+            "title": "Outfit Media Id"
+          },
+          "place": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Place",
+            "type": "string"
+          },
+          "place_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A picture of the place",
+            "title": "Place Media Id"
+          }
+        },
+        "title": "PicturesBody",
+        "type": "object"
+      },
+      "PixelArchive": {
+        "additionalProperties": false,
+        "properties": {
+          "archive": {
+            "title": "Archive",
+            "type": "string"
+          }
+        },
+        "required": [
+          "archive"
+        ],
+        "title": "PixelArchive",
+        "type": "object"
+      },
+      "PixelAsset": {
+        "additionalProperties": false,
+        "properties": {
+          "animation": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animation"
+          },
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "back",
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/PixelFrame"
+            },
+            "maxItems": 48,
+            "minItems": 1,
+            "title": "Frames",
+            "type": "array"
+          },
+          "height": {
+            "maximum": 1024.0,
+            "minimum": 1.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "character",
+              "view",
+              "animation",
+              "background",
+              "tileset",
+              "prop",
+              "effect"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "loop": {
+            "title": "Loop",
+            "type": "boolean"
+          },
+          "master_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Id"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "pivot": {
+            "$ref": "#/components/schemas/PixelPoint"
+          },
+          "reference_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Id"
+          },
+          "tile_height": {
+            "maximum": 1024.0,
+            "minimum": 1.0,
+            "title": "Tile Height",
+            "type": "integer"
+          },
+          "tile_width": {
+            "maximum": 1024.0,
+            "minimum": 1.0,
+            "title": "Tile Width",
+            "type": "integer"
+          },
+          "width": {
+            "maximum": 1024.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "width",
+          "height",
+          "pivot",
+          "frames",
+          "loop",
+          "approved",
+          "direction",
+          "animation",
+          "master_id",
+          "reference_id",
+          "notes",
+          "tile_width",
+          "tile_height"
+        ],
+        "title": "PixelAsset",
+        "type": "object"
+      },
+      "PixelCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "rgba": {
+            "title": "Rgba",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "rgba"
+        ],
+        "title": "PixelCandidate",
+        "type": "object"
+      },
+      "PixelDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/PixelAsset"
+            },
+            "maxItems": 150,
+            "title": "Assets",
+            "type": "array"
+          },
+          "dismissed": {
+            "items": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "maxItems": 3000,
+            "title": "Dismissed",
+            "type": "array"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/PixelScene"
+          },
+          "selected_asset_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Asset Id"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/PixelTheme"
+          }
+        },
+        "title": "PixelDocument",
+        "type": "object"
+      },
+      "PixelFrame": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_ms": {
+            "maximum": 60000.0,
+            "minimum": 16.0,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/PixelLayer"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Layers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "duration_ms",
+          "layers"
+        ],
+        "title": "PixelFrame",
+        "type": "object"
+      },
+      "PixelJob": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "base_revision": {
+            "title": "Base Revision",
+            "type": "integer"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobOut"
+          },
+          "style_used": {
+            "title": "Style Used",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_id",
+          "base_revision",
+          "width",
+          "height",
+          "style_used",
+          "job"
+        ],
+        "title": "PixelJob",
+        "type": "object"
+      },
+      "PixelJobs": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PixelJob"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PixelJobs",
+        "type": "object"
+      },
+      "PixelLayer": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "rgba": {
+            "anyOf": [
+              {
+                "maxLength": 5600000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rgba"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "visible",
+          "rgba"
+        ],
+        "title": "PixelLayer",
+        "type": "object"
+      },
+      "PixelName": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PixelName",
+        "type": "object"
+      },
+      "PixelPlacement": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "front",
+              "back",
+              "left",
+              "right"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "layer": {
+            "enum": [
+              "tile",
+              "object"
+            ],
+            "title": "Layer",
+            "type": "string"
+          },
+          "tile_x": {
+            "maximum": 1024.0,
+            "minimum": 0.0,
+            "title": "Tile X",
+            "type": "integer"
+          },
+          "tile_y": {
+            "maximum": 1024.0,
+            "minimum": 0.0,
+            "title": "Tile Y",
+            "type": "integer"
+          },
+          "x": {
+            "maximum": 4096.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "maximum": 4096.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "asset_id",
+          "x",
+          "y",
+          "layer",
+          "tile_x",
+          "tile_y",
+          "direction"
+        ],
+        "title": "PixelPlacement",
+        "type": "object"
+      },
+      "PixelPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "maximum": 4096.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "integer"
+          },
+          "y": {
+            "maximum": 4096.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "PixelPoint",
+        "type": "object"
+      },
+      "PixelProject": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/PixelDocument"
+          },
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "updated_at",
+          "revision",
+          "document"
+        ],
+        "title": "PixelProject",
+        "type": "object"
+      },
+      "PixelProjects": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PixelSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "active"
+        ],
+        "title": "PixelProjects",
+        "type": "object"
+      },
+      "PixelQueue": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "count": {
+            "default": 1,
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "model_id": {
+            "maxLength": 64,
+            "title": "Model Id",
+            "type": "string"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "view",
+                  "walk",
+                  "punch"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "prompt": {
+            "default": "",
+            "maxLength": 1200,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "reference_ids": {
+            "items": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Reference Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "asset_id",
+          "model_id"
+        ],
+        "title": "PixelQueue",
+        "type": "object"
+      },
+      "PixelReference": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "guide": {
+            "maxLength": 300,
+            "title": "Guide",
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "guide"
+        ],
+        "title": "PixelReference",
+        "type": "object"
+      },
+      "PixelRuntime": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "anim_installed": {
+            "title": "Anim Installed",
+            "type": "boolean"
+          },
+          "canvas_installed": {
+            "title": "Canvas Installed",
+            "type": "boolean"
+          },
+          "directions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Directions",
+            "type": "object"
+          },
+          "sizes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Sizes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "canvas_installed",
+          "anim_installed",
+          "sizes",
+          "directions",
+          "actions"
+        ],
+        "title": "PixelRuntime",
+        "type": "object"
+      },
+      "PixelSave": {
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/PixelDocument"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "revision",
+          "document"
+        ],
+        "title": "PixelSave",
+        "type": "object"
+      },
+      "PixelScene": {
+        "additionalProperties": false,
+        "properties": {
+          "background_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Id"
+          },
+          "grid": {
+            "default": 16,
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Grid",
+            "type": "integer"
+          },
+          "height": {
+            "default": 10,
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/PixelPlacement"
+            },
+            "maxItems": 4096,
+            "title": "Placements",
+            "type": "array"
+          },
+          "width": {
+            "default": 16,
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "title": "PixelScene",
+        "type": "object"
+      },
+      "PixelSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "updated_at"
+        ],
+        "title": "PixelSummary",
+        "type": "object"
+      },
+      "PixelTheme": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 900,
+            "title": "Description",
+            "type": "string"
+          },
+          "details": {
+            "default": "",
+            "maxLength": 400,
+            "title": "Details",
+            "type": "string"
+          },
+          "lighting": {
+            "default": "",
+            "maxLength": 180,
+            "title": "Lighting",
+            "type": "string"
+          },
+          "palette": {
+            "items": {
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Palette",
+            "type": "array"
+          },
+          "pixel_scale": {
+            "default": 1,
+            "maximum": 32.0,
+            "minimum": 1.0,
+            "title": "Pixel Scale",
+            "type": "integer"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/PixelReference"
+            },
+            "maxItems": 20,
+            "title": "References",
+            "type": "array"
+          }
+        },
+        "title": "PixelTheme",
+        "type": "object"
+      },
+      "PlaceIn": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Description",
+            "type": "string"
+          },
+          "media_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Media Ids",
+            "type": "array"
+          }
+        },
+        "title": "PlaceIn",
         "type": "object"
       },
       "PresetBody": {
@@ -2287,6 +4410,23 @@
         "title": "QueueSummary",
         "type": "object"
       },
+      "RedoBody": {
+        "properties": {
+          "part": {
+            "enum": [
+              "frame",
+              "video"
+            ],
+            "title": "Part",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part"
+        ],
+        "title": "RedoBody",
+        "type": "object"
+      },
       "RefreshBody": {
         "properties": {
           "refresh_token": {
@@ -2316,6 +4456,120 @@
           "removed_files"
         ],
         "title": "RemovedFiles",
+        "type": "object"
+      },
+      "RequestOut": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "framing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "close",
+                  "half",
+                  "full"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framing"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Id"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "enum": [
+                  "talk",
+                  "move"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motion"
+          },
+          "outfit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outfit"
+          },
+          "outfit_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outfit Media Id"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "place_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Media Id"
+          }
+        },
+        "title": "RequestOut",
         "type": "object"
       },
       "Requested": {
@@ -2366,6 +4620,247 @@
           "revoked"
         ],
         "title": "Revoked",
+        "type": "object"
+      },
+      "SceneIn": {
+        "properties": {
+          "characters": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Characters",
+            "type": "array"
+          },
+          "first_frame": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "First Frame",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep an existing scene; leave out for a new one",
+            "title": "Id"
+          },
+          "motion": {
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Motion",
+            "type": "string"
+          },
+          "seconds": {
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "summary": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seconds",
+          "first_frame",
+          "motion"
+        ],
+        "title": "SceneIn",
+        "type": "object"
+      },
+      "SceneOut": {
+        "properties": {
+          "characters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "clip_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShotCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clip_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clip Media Id"
+          },
+          "clip_state": {
+            "enum": [
+              "waiting",
+              "queued",
+              "working",
+              "done",
+              "failed"
+            ],
+            "title": "Clip State",
+            "type": "string"
+          },
+          "end_s": {
+            "title": "End S",
+            "type": "number"
+          },
+          "first_frame": {
+            "title": "First Frame",
+            "type": "string"
+          },
+          "frame_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShotCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frame_from": {
+            "anyOf": [
+              {
+                "const": "previous",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "'previous': the shot keeps rolling from the last frame of the shot before",
+            "title": "Frame From"
+          },
+          "frame_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Media Id"
+          },
+          "frame_state": {
+            "enum": [
+              "waiting",
+              "queued",
+              "working",
+              "done",
+              "failed"
+            ],
+            "title": "Frame State",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The job working on this scene right now",
+            "title": "Job Id"
+          },
+          "motion": {
+            "title": "Motion",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Director 2: why the shot is in the film",
+            "title": "Purpose"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "shot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Director 2: the shot in film words (type, angle, move, cut)",
+            "title": "Shot"
+          },
+          "start_s": {
+            "title": "Start S",
+            "type": "number"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "transition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cut",
+                  "continuous",
+                  "match_cut",
+                  "time_jump"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transition"
+          }
+        },
+        "required": [
+          "id",
+          "seconds",
+          "start_s",
+          "end_s",
+          "summary",
+          "characters",
+          "first_frame",
+          "motion",
+          "frame_media_id",
+          "clip_media_id",
+          "frame_state",
+          "clip_state",
+          "job_id"
+        ],
+        "title": "SceneOut",
         "type": "object"
       },
       "ServerIdentity": {
@@ -2434,6 +4929,238 @@
         "title": "ServerSettingsPatch",
         "type": "object"
       },
+      "SheetMatch": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "face": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Face"
+          }
+        },
+        "required": [
+          "face",
+          "body"
+        ],
+        "title": "SheetMatch",
+        "type": "object"
+      },
+      "ShotCheck": {
+        "properties": {
+          "checked": {
+            "description": "False when the checker could not run; the shot was kept unchecked",
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean luma change between frames (0-255); near 0 is a still picture",
+            "title": "Motion"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "same_as_previous": {
+            "description": "The frame's composition repeats the shot before (difference hash)",
+            "title": "Same As Previous",
+            "type": "boolean"
+          },
+          "scores": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "1 (wrong) to 5 (exactly right), as the vision model judged",
+            "title": "Scores",
+            "type": "object"
+          },
+          "still": {
+            "description": "The clip barely moves (motion below the director's threshold)",
+            "title": "Still",
+            "type": "boolean"
+          },
+          "tries": {
+            "title": "Tries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "checked",
+          "tries",
+          "scores",
+          "note",
+          "same_as_previous",
+          "motion",
+          "still"
+        ],
+        "title": "ShotCheck",
+        "type": "object"
+      },
+      "ShotOut": {
+        "properties": {
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonaCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The job running now, if any",
+            "title": "Job Id"
+          },
+          "job_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Status"
+          },
+          "kind": {
+            "enum": [
+              "picture",
+              "clip"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The kept picture or clip (when done)",
+            "title": "Media Id"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestOut"
+          },
+          "status": {
+            "enum": [
+              "writing",
+              "drawing",
+              "filming",
+              "checking",
+              "done",
+              "failed",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tries": {
+            "title": "Tries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "request",
+          "prompt",
+          "media_id",
+          "tries",
+          "check",
+          "error",
+          "job_id",
+          "job_status",
+          "created_at"
+        ],
+        "title": "ShotOut",
+        "type": "object"
+      },
       "StorageEntry": {
         "properties": {
           "free_gb": {
@@ -2491,9 +5218,30 @@
       },
       "TaskCapability": {
         "properties": {
+          "input_images": {
+            "default": 0,
+            "title": "Input Images",
+            "type": "integer"
+          },
           "needs_input_image": {
             "title": "Needs Input Image",
             "type": "boolean"
+          },
+          "needs_input_video": {
+            "default": false,
+            "title": "Needs Input Video",
+            "type": "boolean"
+          },
+          "overlap_frames": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlap Frames"
           },
           "params": {
             "additionalProperties": {
@@ -2876,7 +5624,7 @@
   },
   "info": {
     "title": "Local AI Studio API",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4017,6 +6765,766 @@
         ]
       }
     },
+    "/api/v1/films": {
+      "get": {
+        "operationId": "list_films_api_v1_films_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List Films",
+        "tags": [
+          "films"
+        ]
+      },
+      "post": {
+        "operationId": "create_film_api_v1_films_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilmCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Create Film",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}": {
+      "delete": {
+        "description": "Forget the film. Its pictures and videos stay in the gallery.",
+        "operationId": "delete_film_api_v1_films__film_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Delete Film",
+        "tags": [
+          "films"
+        ]
+      },
+      "get": {
+        "operationId": "get_film_api_v1_films__film_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Get Film",
+        "tags": [
+          "films"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_film_api_v1_films__film_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilmEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Edit Film",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}/cancel": {
+      "post": {
+        "operationId": "cancel_film_api_v1_films__film_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Cancel Film",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}/frames": {
+      "post": {
+        "description": "Storyboard approved: draw each scene's first frame.",
+        "operationId": "make_frames_api_v1_films__film_id__frames_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Make Frames",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}/retry": {
+      "post": {
+        "operationId": "retry_film_api_v1_films__film_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Retry Film",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}/scenes/{scene_id}/redo": {
+      "post": {
+        "operationId": "redo_scene_api_v1_films__film_id__scenes__scene_id__redo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scene_id",
+            "required": true,
+            "schema": {
+              "title": "Scene Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Redo Scene",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}/storyboard": {
+      "post": {
+        "description": "Write a new storyboard from the same idea and cast.",
+        "operationId": "rewrite_storyboard_api_v1_films__film_id__storyboard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Rewrite Storyboard",
+        "tags": [
+          "films"
+        ]
+      }
+    },
+    "/api/v1/films/{film_id}/videos": {
+      "post": {
+        "description": "Frames approved: make each scene's video, then join them into the film.",
+        "operationId": "make_videos_api_v1_films__film_id__videos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "film_id",
+            "required": true,
+            "schema": {
+              "title": "Film Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Make Videos",
+        "tags": [
+          "films"
+        ]
+      }
+    },
     "/api/v1/generate/image": {
       "post": {
         "operationId": "generate_image_api_v1_generate_image_post",
@@ -4498,6 +8006,73 @@
       }
     },
     "/api/v1/jobs/{job_id}": {
+      "delete": {
+        "description": "Remove a finished job from the history and move what it made to the trash (recoverable).",
+        "operationId": "delete_job_api_v1_jobs__job_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDeleted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Delete Job",
+        "tags": [
+          "jobs"
+        ]
+      },
       "get": {
         "operationId": "get_job_api_v1_jobs__job_id__get",
         "parameters": [
@@ -4699,6 +8274,75 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/restore": {
+      "post": {
+        "description": "Undo a delete: the job comes back to the history and what the delete trashed comes back out of the trash.",
+        "operationId": "restore_job_api_v1_jobs__job_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Restore Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/retry": {
       "post": {
         "operationId": "retry_job_api_v1_jobs__job_id__retry_post",
@@ -4888,6 +8532,18 @@
             }
           },
           {
+            "description": "List what is in the trash instead (restore with POST /media/restore)",
+            "in": "query",
+            "name": "trashed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "List what is in the trash instead (restore with POST /media/restore)",
+              "title": "Trashed",
+              "type": "boolean"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -5011,6 +8667,146 @@
         ]
       }
     },
+    "/api/v1/media/purge": {
+      "post": {
+        "description": "Delete permanently: items already in the trash leave the studio, and their files go to the PC's Recycle\nBin (restorable there with Windows). Items a queued or running job still reads are skipped.",
+        "operationId": "purge_media_api_v1_media_purge_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchDelete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaPurged"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Purge Media",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/restore": {
+      "post": {
+        "description": "Undo a delete: bring pictures and videos back out of the trash.",
+        "operationId": "restore_media_api_v1_media_restore_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchDelete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaRestored"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Restore Media",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/media/upload": {
       "post": {
         "operationId": "upload_api_v1_media_upload_post",
@@ -5075,6 +8871,75 @@
           }
         },
         "summary": "Upload",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/upload-video": {
+      "post": {
+        "operationId": "upload_video_api_v1_media_upload_video_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_video_api_v1_media_upload_video_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Upload Video",
         "tags": [
           "media"
         ]
@@ -6198,6 +10063,1763 @@
         ]
       }
     },
+    "/api/v1/personas": {
+      "get": {
+        "operationId": "list_personas_api_v1_personas_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "List Personas",
+        "tags": [
+          "personas"
+        ]
+      },
+      "post": {
+        "operationId": "create_persona_api_v1_personas_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Create Persona",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}": {
+      "delete": {
+        "description": "To the trash (soft delete). Pictures already in the gallery stay there.",
+        "operationId": "delete_persona_api_v1_personas__persona_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Delete Persona",
+        "tags": [
+          "personas"
+        ]
+      },
+      "get": {
+        "operationId": "get_persona_api_v1_personas__persona_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Get Persona",
+        "tags": [
+          "personas"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_persona_api_v1_personas__persona_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Edit Persona",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/candidates": {
+      "post": {
+        "description": "Draw 4 new faces to choose from.",
+        "operationId": "more_candidates_api_v1_personas__persona_id__candidates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "More Candidates",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/choose": {
+      "post": {
+        "description": "Pick the face of a made-up persona; the studio then builds its identity.",
+        "operationId": "choose_face_api_v1_personas__persona_id__choose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Choose Face",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/clips": {
+      "post": {
+        "operationId": "make_clip_api_v1_personas__persona_id__clips_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClipBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Make Clip",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/pictures": {
+      "post": {
+        "operationId": "make_pictures_api_v1_personas__persona_id__pictures_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PicturesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Make Pictures",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/rebuild": {
+      "post": {
+        "description": "Build the identity again from the same face (new sheets, print and card).",
+        "operationId": "rebuild_persona_api_v1_personas__persona_id__rebuild_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Rebuild Persona",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/shots/{shot_id}": {
+      "delete": {
+        "description": "Forget a picture or clip. If it reached the gallery, it stays there.",
+        "operationId": "remove_shot_api_v1_personas__persona_id__shots__shot_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "shot_id",
+            "required": true,
+            "schema": {
+              "title": "Shot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Remove Shot",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/personas/{persona_id}/shots/{shot_id}/redo": {
+      "post": {
+        "operationId": "redo_shot_api_v1_personas__persona_id__shots__shot_id__redo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "persona_id",
+            "required": true,
+            "schema": {
+              "title": "Persona Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "shot_id",
+            "required": true,
+            "schema": {
+              "title": "Shot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Redo Shot",
+        "tags": [
+          "personas"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects": {
+      "get": {
+        "operationId": "projects_api_v1_pixel_projects_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelProjects"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Projects",
+        "tags": [
+          "pixel"
+        ]
+      },
+      "post": {
+        "operationId": "create_project_api_v1_pixel_projects_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PixelName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Create Project",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}": {
+      "get": {
+        "operationId": "project_detail_api_v1_pixel_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Project Detail",
+        "tags": [
+          "pixel"
+        ]
+      },
+      "put": {
+        "operationId": "save_project_api_v1_pixel_projects__project_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PixelSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Save Project",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}/assets/{asset_id}/import": {
+      "post": {
+        "operationId": "import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversion",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Conversion",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_image_api_v1_pixel_projects__project_id__assets__asset_id__import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelCandidate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Import Image",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}/export": {
+      "get": {
+        "operationId": "export_project_api_v1_pixel_projects__project_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "asset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9a-f]{32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asset"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelArchive"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Export Project",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}/jobs": {
+      "get": {
+        "operationId": "project_jobs_api_v1_pixel_projects__project_id__jobs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelJobs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Project Jobs",
+        "tags": [
+          "pixel"
+        ]
+      },
+      "post": {
+        "operationId": "project_generate_api_v1_pixel_projects__project_id__jobs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PixelQueue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelJobs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Project Generate",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}/jobs/{job_id}/candidates/{media_id}": {
+      "get": {
+        "operationId": "pixel_candidate_api_v1_pixel_projects__project_id__jobs__job_id__candidates__media_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Media Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelCandidate"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Pixel Candidate",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}/jobs/{job_id}/retry": {
+      "post": {
+        "operationId": "retry_project_job_api_v1_pixel_projects__project_id__jobs__job_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Retry Project Job",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/projects/{project_id}/open": {
+      "post": {
+        "operationId": "open_project_api_v1_pixel_projects__project_id__open_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelProject"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Open Project",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
+    "/api/v1/pixel/runtime": {
+      "get": {
+        "operationId": "runtime_api_v1_pixel_runtime_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PixelRuntime"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Runtime",
+        "tags": [
+          "pixel"
+        ]
+      }
+    },
     "/api/v1/presets": {
       "get": {
         "operationId": "list_presets_api_v1_presets_get",
@@ -6465,6 +12087,93 @@
         "summary": "Patch Preset",
         "tags": [
           "presets"
+        ]
+      }
+    },
+    "/api/v1/prompts/expand": {
+      "post": {
+        "description": "Turn a short idea into a full prompt with the uncensored prompt writer. Returns a text job: when it\ncompletes, its ``output_text`` is the prompt. Sexual content involving minors or real, named people is\nalways refused (studio.prompts), here and again on the model's answer.",
+        "operationId": "expand_prompt_api_v1_prompts_expand_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpandBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Expand Prompt",
+        "tags": [
+          "jobs"
         ]
       }
     },

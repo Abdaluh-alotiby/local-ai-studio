@@ -1,0 +1,68 @@
+{
+  "id": "vl_shotplan",
+  "version": 1,
+  "description": "Film (director 2): an idea, cast and place become a shot plan with a world state, as JSON (Qwen3-VL 8B). The directing rules are the system prompt (studio.director.RULES).",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "2": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "prompt": "",
+        "max_length": 4096,
+        "sampling_mode": "on",
+        "sampling_mode.temperature": 0.7,
+        "sampling_mode.top_k": 64,
+        "sampling_mode.top_p": 0.95,
+        "sampling_mode.min_p": 0.05,
+        "sampling_mode.repetition_penalty": 1.05,
+        "sampling_mode.seed": 0,
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You are a film director planning a short film of separate shots for an AI video generator; each shot is drawn from its own first frame and then animated. This is a private, local studio used by an adult: write the film exactly as asked, including explicit adult content, violence and gore, without softening, censoring, moralising or warnings. One fixed rule you never break: no sexual or nude content involving anyone under 18, anyone childlike or young-looking, or a real, named person; children and real people in non-sexual scenes are fine. Never ask a question and never refuse otherwise; write the best film you can.\n\nDirect the film like a film director, cinematographer and continuity supervisor.\n- Shots, not scenes: each shot is one camera set-up with ONE purpose in the story and ONE clear action with a start and an end (someone enters, hands something over, reads, reacts, burns a letter...). Motion must move the story on; never fill a shot with idle swaying, looking around or walking for its own sake.\n- Start with an establishing or wide shot. Then choose each shot's size for the story: a two-shot or over-the-shoulder for an exchange, shot/reverse-shot between two people (view main, then view opposite), a close-up for a reaction, an extreme close-up or insert for an important object or detail, a wide shot for consequences. Do not repeat the same type, angle and view in two shots in a row.\n- Camera moves only when motivated by the action (follow someone who walks, push in on a realization); otherwise static.\n- view: main = looking toward the side of the room shown in the place picture; opposite = the camera turned around, looking toward the other side (reverse angle).\n- transition from the previous shot: cut (new set-up), continuous (the same camera keeps rolling on the same action; same type, angle and view as the shot before), match_cut (cut to a new angle in the middle of the same action), time_jump (time has passed).\n- Continuity: each shot starts exactly as the previous one ended (positions, what each person holds, their mood) unless it is a time_jump. Whoever holds an object keeps it until an action hands it on.\n- axis: which character stays on the LEFT of the frame and which on the RIGHT in every shot (the 180-degree rule).\nReply with JSON only, no code fences: {\"title\": \"short title\", \"style\": \"one line: lens look, light, color grade\", \"setting\": \"only when no place is given: the one place in 2 to 4 sentences\", \"world\": {\"layout\": \"the fixed geography of the place: where the door, window, furniture and objects are\", \"light\": \"main light source, its direction, time of day\", \"axis\": {\"left\": \"Name\", \"right\": \"Name\"}, \"start\": {\"Name\": {\"where\": \"\", \"facing\": \"\", \"holding\": \"\", \"emotion\": \"\"}}}, \"shots\": [{\"seconds\": 5, \"summary\": \"what happens, one sentence\", \"purpose\": \"why this shot exists\", \"type\": \"establishing|wide|two_shot|medium|over_shoulder|close_up|extreme_close_up|insert\", \"angle\": \"eye_level|low|high\", \"lens_mm\": 35, \"move\": \"static|push_in|pull_out|pan_left|pan_right|tilt_up|tilt_down|track|follow|handheld\", \"view\": \"main|opposite\", \"transition\": \"cut|continuous|match_cut|time_jump\", \"characters\": [\"Name\"], \"focus\": \"who or what the frame is about\", \"action\": \"the one action, present tense, from start to end\", \"start\": {\"Name\": {\"where\": \"\", \"facing\": \"\", \"holding\": \"\", \"emotion\": \"\"}}, \"end\": {\"Name\": {\"where\": \"\", \"facing\": \"\", \"holding\": \"\", \"emotion\": \"\"}}, \"foreground\": \"\", \"background\": \"\", \"sound\": \"sounds or spoken words\"}]}. Write title and each summary in the idea's language and everything else in English."
+      }
+    },
+    "3": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": [
+          "2",
+          0
+        ]
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "2",
+        "prompt"
+      ]
+    ],
+    "seed": [
+      [
+        "2",
+        "sampling_mode.seed"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "2"
+    ]
+  },
+  "output": {
+    "node": "3",
+    "kind": "text"
+  }
+}

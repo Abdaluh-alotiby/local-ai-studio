@@ -10,6 +10,7 @@ import { ApiError } from '@las/api-client';
 import { Icon } from '@/components/Icon';
 import { Banner, Button, Field, Text } from '@/components/ui';
 import { errorMessage } from '@/i18n';
+import { api } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { useSession } from '@/state/session';
 import { toast } from '@/state/toast';
@@ -26,14 +27,52 @@ export default function Pair() {
   const pair = useSession((s) => s.pair);
   const authLost = useSession((s) => s.authLost);
   const knownServer = useSession((s) => s.server);
+  const registerAccount = useSession((s) => s.registerAccount);
+  const verifyAccount = useSession((s) => s.verifyAccount);
+  const loginAccount = useSession((s) => s.loginAccount);
+  const accountMode = useSession((s) => s.accountMode);
   const [permission, requestPermission] = useCameraPermissions();
 
   const [mode, setMode] = useState<'scan' | 'manual'>('scan');
+  const [account, setAccount] = useState(accountMode);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [verify, setVerify] = useState(false);
   const [address, setAddress] = useState(knownServer?.active ?? '');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const handled = useRef<string | null>(null);
+
+  const showAccount = accountMode || account;
+
+  const accountAction = async (action: 'register' | 'login' | 'verify' | 'resend') => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (action === 'resend') {
+        await api.accountResend(email, password);
+      } else if (action === 'register') {
+        await registerAccount(address, email, password);
+        setVerify(true);
+      } else if (action === 'verify') {
+        if (!await verifyAccount(email, otp)) {
+          setError(t('pair.invalidOtp'));
+          return;
+        }
+        await loginAccount(address, email, password);
+      } else {
+        await loginAccount(address, email, password);
+      }
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'email_unverified') setVerify(true);
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const connect = async (payload: { code: string; urls: string[]; name?: string }) => {
     if (busy) return;
@@ -113,7 +152,29 @@ export default function Pair() {
         {authLost ? <Banner tone="warning" icon="warning" title={t('connection.authLost')} /> : null}
         {shownError ? <Banner tone="danger" icon="warning" title={shownError} /> : null}
 
-        {mode === 'scan' ? (
+        {showAccount ? (
+          <View style={{ gap: 14 }}>
+            <Field label={t('pair.address')} value={address} onChangeText={setAddress}
+              autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <Field label={t('pair.accountEmail')} value={email} onChangeText={setEmail}
+              autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
+            <Field label={t('pair.accountPassword')} value={password} onChangeText={setPassword}
+              secureTextEntry autoCapitalize="none" autoCorrect={false} />
+            {verify ? <Field label={t('pair.accountCode')} value={otp} onChangeText={setOtp}
+              keyboardType="number-pad" maxLength={6} textContentType="oneTimeCode" /> : null}
+            {verify ? <>
+              <Button title={t('pair.accountVerify')} loading={busy} disabled={otp.length !== 6}
+                onPress={() => void accountAction('verify')} />
+              <Button title={t('pair.accountResend')} variant="ghost" disabled={busy}
+                onPress={() => void accountAction('resend')} />
+            </> : <>
+              <Button title={t('pair.accountLogin')} loading={busy} disabled={!address || !email || password.length < 8}
+                onPress={() => void accountAction('login')} />
+              <Button title={t('pair.accountRegister')} variant="ghost" disabled={!address || !email || password.length < 8}
+                onPress={() => void accountAction('register')} />
+            </>}
+          </View>
+        ) : mode === 'scan' ? (
           <View style={{ aspectRatio: 1, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: c.surface,
             borderWidth: 1, borderColor: c.border, justifyContent: 'center' }}>
             {camera()}
@@ -136,8 +197,11 @@ export default function Pair() {
           </View>
         )}
 
-        <Button variant="ghost" icon={mode === 'scan' ? 'sliders' : 'qr'} title={mode === 'scan' ? t('pair.manual') : t('pair.useCamera')}
-          onPress={() => { setError(null); handled.current = null; setMode(mode === 'scan' ? 'manual' : 'scan'); }} />
+        {!showAccount ? <Button variant="ghost" icon={mode === 'scan' ? 'sliders' : 'qr'}
+          title={mode === 'scan' ? t('pair.manual') : t('pair.useCamera')}
+          onPress={() => { setError(null); handled.current = null; setMode(mode === 'scan' ? 'manual' : 'scan'); }} /> : null}
+        {!accountMode ? <Button variant="ghost" title={showAccount ? t('pair.title') : t('pair.accountTitle')}
+          onPress={() => setAccount(!account)} /> : null}
 
         <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>{t('pair.privacy')}</Text>
       </ScrollView>

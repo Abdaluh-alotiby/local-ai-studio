@@ -1,0 +1,428 @@
+{
+  "id": "ltx25_t2v",
+  "version": 1,
+  "description": "LTX-2.5 22B text-to-video with audio. Derived from ComfyUI's official video_ltx2_5_t2v template (sample at half size, x2 latent upscale, refine), using the dev int8 transformer. Fast: dev model + distilled LoRA (0.5) at CFG 1 for both stages, 8 + 3 steps. width/height are the output size; the server derives width_half/height_half for stage 1.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "ltx-2.5-22b-dev-transformer-comfy-int8-convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "lora_name": "ltx-2.5-22b-distilled-lora-450-bf16.safetensors",
+        "strength_model": 0.5
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors",
+        "type": "ltxv",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "ltx-2.5-video-vae-bf16.safetensors"
+      }
+    },
+    "5": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "ltx-2.5-audio-vae-bf16.safetensors"
+      }
+    },
+    "6": {
+      "class_type": "LatentUpscaleModelLoader",
+      "inputs": {
+        "model_name": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "text": ""
+      }
+    },
+    "8": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": "pc game, console game, video game, cartoon, childish, ugly",
+        "string_b": "",
+        "delimiter": ", "
+      }
+    },
+    "9": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "text": [
+          "8",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "LTXVConditioning",
+      "inputs": {
+        "positive": [
+          "7",
+          0
+        ],
+        "negative": [
+          "9",
+          0
+        ],
+        "frame_rate": 24.0
+      }
+    },
+    "11": {
+      "class_type": "EmptyLTXVLatentVideo",
+      "inputs": {
+        "width": 640,
+        "height": 352,
+        "length": 121,
+        "batch_size": 1
+      }
+    },
+    "12": {
+      "class_type": "LTXVEmptyLatentAudio",
+      "inputs": {
+        "frames_number": 121,
+        "frame_rate": 24,
+        "batch_size": 1,
+        "audio_vae": [
+          "5",
+          0
+        ]
+      }
+    },
+    "13": {
+      "class_type": "LTXVConcatAVLatent",
+      "inputs": {
+        "video_latent": [
+          "11",
+          0
+        ],
+        "audio_latent": [
+          "12",
+          0
+        ]
+      }
+    },
+    "14": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 0
+      }
+    },
+    "15": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "positive": [
+          "10",
+          0
+        ],
+        "negative": [
+          "10",
+          1
+        ],
+        "cfg": 1.0
+      }
+    },
+    "16": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "17": {
+      "class_type": "ManualSigmas",
+      "inputs": {
+        "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+      }
+    },
+    "18": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "14",
+          0
+        ],
+        "guider": [
+          "15",
+          0
+        ],
+        "sampler": [
+          "16",
+          0
+        ],
+        "sigmas": [
+          "17",
+          0
+        ],
+        "latent_image": [
+          "13",
+          0
+        ]
+      }
+    },
+    "19": {
+      "class_type": "LTXVSeparateAVLatent",
+      "inputs": {
+        "av_latent": [
+          "18",
+          0
+        ]
+      }
+    },
+    "20": {
+      "class_type": "LTXVLatentUpsampler",
+      "inputs": {
+        "samples": [
+          "19",
+          0
+        ],
+        "upscale_model": [
+          "6",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "21": {
+      "class_type": "LTXVConcatAVLatent",
+      "inputs": {
+        "video_latent": [
+          "20",
+          0
+        ],
+        "audio_latent": [
+          "19",
+          1
+        ]
+      }
+    },
+    "22": {
+      "class_type": "RandomNoise",
+      "inputs": {
+        "noise_seed": 0
+      }
+    },
+    "23": {
+      "class_type": "CFGGuider",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "positive": [
+          "10",
+          0
+        ],
+        "negative": [
+          "10",
+          1
+        ],
+        "cfg": 1.0
+      }
+    },
+    "24": {
+      "class_type": "KSamplerSelect",
+      "inputs": {
+        "sampler_name": "euler"
+      }
+    },
+    "25": {
+      "class_type": "ManualSigmas",
+      "inputs": {
+        "sigmas": "0.85, 0.7250, 0.4219, 0.0"
+      }
+    },
+    "26": {
+      "class_type": "SamplerCustomAdvanced",
+      "inputs": {
+        "noise": [
+          "22",
+          0
+        ],
+        "guider": [
+          "23",
+          0
+        ],
+        "sampler": [
+          "24",
+          0
+        ],
+        "sigmas": [
+          "25",
+          0
+        ],
+        "latent_image": [
+          "21",
+          0
+        ]
+      }
+    },
+    "27": {
+      "class_type": "LTXVSeparateAVLatent",
+      "inputs": {
+        "av_latent": [
+          "26",
+          0
+        ]
+      }
+    },
+    "28": {
+      "class_type": "VAEDecodeTiled",
+      "inputs": {
+        "samples": [
+          "27",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ],
+        "tile_size": 512,
+        "overlap": 64,
+        "temporal_size": 64,
+        "temporal_overlap": 16
+      }
+    },
+    "29": {
+      "class_type": "LTXVAudioVAEDecode",
+      "inputs": {
+        "samples": [
+          "27",
+          1
+        ],
+        "audio_vae": [
+          "5",
+          0
+        ]
+      }
+    },
+    "40": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": [
+          "28",
+          0
+        ],
+        "audio": [
+          "29",
+          0
+        ],
+        "fps": 24.0
+      }
+    },
+    "41": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "40",
+          0
+        ],
+        "filename_prefix": "las/video",
+        "format": "mp4",
+        "format.codec": "h264"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "7",
+        "text"
+      ]
+    ],
+    "seed": [
+      [
+        "14",
+        "noise_seed"
+      ],
+      [
+        "22",
+        "noise_seed"
+      ]
+    ],
+    "width_half": [
+      [
+        "11",
+        "width"
+      ]
+    ],
+    "height_half": [
+      [
+        "11",
+        "height"
+      ]
+    ],
+    "width": [],
+    "height": [],
+    "frames": [
+      [
+        "11",
+        "length"
+      ],
+      [
+        "12",
+        "frames_number"
+      ]
+    ],
+    "fps": [
+      [
+        "10",
+        "frame_rate"
+      ],
+      [
+        "12",
+        "frame_rate"
+      ],
+      [
+        "40",
+        "fps"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "41",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "18",
+      "26"
+    ]
+  },
+  "output": {
+    "node": "41",
+    "kind": "video"
+  }
+}

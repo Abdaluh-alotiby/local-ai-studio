@@ -1,4 +1,5 @@
 import { File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import type { Language } from '@/i18n';
@@ -15,9 +16,14 @@ export interface Prefs {
 const DEFAULTS: Prefs = { theme: 'system', language: 'system', notifyOnComplete: true, haptics: true, lastModel: {} };
 
 const prefsFile = () => new File(Paths.document, 'prefs.json');
+const WEB_PREFS_KEY = 'las.prefs.v1';
 
 function read(): Prefs {
   try {
+    if (Platform.OS === 'web') {
+      const raw = globalThis.localStorage?.getItem(WEB_PREFS_KEY);
+      return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+    }
     const f = prefsFile();
     if (!f.exists) return DEFAULTS;
     return { ...DEFAULTS, ...(JSON.parse(f.textSync()) as Partial<Prefs>) };
@@ -28,6 +34,10 @@ function read(): Prefs {
 
 async function write(p: Prefs): Promise<void> {
   try {
+    if (Platform.OS === 'web') {
+      globalThis.localStorage?.setItem(WEB_PREFS_KEY, JSON.stringify(p));
+      return;
+    }
     const f = prefsFile();
     if (!f.exists) f.create();
     await f.write(JSON.stringify(p));

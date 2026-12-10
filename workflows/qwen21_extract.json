@@ -1,0 +1,150 @@
+{
+  "id": "qwen21_extract",
+  "version": 1,
+  "description": "Extract clothes: Qwen-Image 2.1 Edit shows the outfit worn in the picture on its own, as a product photo on white. Fixed server-side instruction; the client sends only the image, steps and seed.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "14": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "prompt": "Take the complete outfit the person in picture 1 is wearing and show it on its own as a clean e-commerce product photo: the clothes on an invisible ghost mannequin, front view, centered, fully in frame, on a plain white studio background with soft even lighting. Remove the person entirely: no face, head, hair, skin, hands or body. Copy every garment exactly as worn in picture 1: the same colors, fabric, texture, pattern, prints, logos, embroidery, buttons, zippers, collar, sleeves, length and cut. Include each visible garment worn on the body, layered as worn, together with any head scarf, hat, belt or shoes; leave out the background and anything not worn.",
+        "negative_prompt": "",
+        "resolution": 1536,
+        "vae": [
+          "4",
+          0
+        ],
+        "images.image_1": [
+          "10",
+          0
+        ]
+      }
+    },
+    "15": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "seed": 0,
+        "steps": 25,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "14",
+          0
+        ],
+        "negative": [
+          "14",
+          1
+        ],
+        "latent_image": [
+          "14",
+          2
+        ],
+        "denoise": 1.0
+      }
+    },
+    "16": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "15",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "17": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "16",
+          0
+        ],
+        "filename_prefix": "las/extract"
+      }
+    }
+  },
+  "bindings": {
+    "seed": [
+      [
+        "15",
+        "seed"
+      ]
+    ],
+    "steps": [
+      [
+        "15",
+        "steps"
+      ]
+    ],
+    "input_image": [
+      [
+        "10",
+        "image"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "17",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "15"
+    ]
+  },
+  "output": {
+    "node": "17",
+    "kind": "image"
+  }
+}

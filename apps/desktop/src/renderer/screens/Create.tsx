@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 
 import { newIdempotencyKey } from '@las/api-client';
 import {
-  ASPECT_RATIOS, CAMERA_MOVES, DURATION_PRESETS, RESOLUTION_PRESETS, applyCameraMove, cleanParams, emptyHistory,
-  framesForDuration, isTerminal, recordStep, resolveDefaults, secondsForFrames, sizeForAspect, sizeForResolution,
-  specsFor, validateParams, type AspectRatio, type CameraMoveId, type ParamErrors, type Params, type StepHistory,
+  ASPECT_RATIOS, CAMERA_MOVES, RESOLUTION_PRESETS, applyCameraMove, cleanParams, emptyHistory,
+  frameChoices, framesForDuration, isTerminal, nearestChoice, recordStep, resolveDefaults, secondsForFrames, sizeForAspect, sizeForResolution, waitForJob,
+  isGenerationModel, specsFor, validateParams, type AspectRatio, type CameraMoveId, type ParamErrors, type Params, type StepHistory,
 } from '@las/core';
 import type { Capabilities, Job, Media, Model, ParamSpec, Task } from '@las/types';
 
-import { MAX_UPLOAD_BYTES, UPLOAD_TYPES, mediaUrl } from '../../shared/contract';
+import { MAX_UPLOAD_BYTES, MAX_VIDEO_UPLOAD_BYTES, UPLOAD_TYPES, VIDEO_UPLOAD_TYPES, mediaUrl } from '../../shared/contract';
 import { JobCard, cancelJob } from '../components';
 import { errorText } from '../i18n';
 import { StudioError, api, isTyping, qk, toast, uploadFile, useStudio } from '../lib';
@@ -18,7 +18,10 @@ import { Banner, Button, Chip, Empty, Field, IconButton, Section, Segmented, Sli
 
 type Mode = 'image' | 'video';
 
-export function chooseTask(caps: Capabilities, mode: Mode, hasInput: boolean): Task | null {
+/** The tasks this screen makes; the film tasks run only inside a film. */
+type CreateTask = 'text_to_image' | 'image_to_image' | 'image_to_video' | 'text_to_video' | 'video_to_video';
+
+export function chooseTask(caps: Capabilities, mode: Mode, hasInput: boolean): CreateTask | null {
   const has = (t: Task) => !!caps.tasks[t];
   if (mode === 'image') return hasInput ? (has('image_to_image') ? 'image_to_image' : null) : has('text_to_image') ? 'text_to_image' : null;
   return hasInput ? (has('image_to_video') ? 'image_to_video' : null) : has('text_to_video') ? 'text_to_video' : null;
@@ -36,6 +39,7 @@ export default function Create() {
   const upsertJobs = useStudio((s) => s.upsertJobs);
 
   const [mode, setMode] = useState<Mode>(nav.mode ?? 'image');
+  const [videoEdit, setVideoEdit] = useState(false);
   const [modelId, setModelId] = useState<string | null>(null);
   const [input, setInput] = useState<Media | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -64,12 +68,13 @@ export default function Create() {
   useEffect(() => {
     if (nav.mode) setMode(nav.mode);
     if (nav.inputId) {
-      void api.mediaItem(nav.inputId).then((m) => { setInput(m); setAspect('auto'); }).catch((e: unknown) => toast(errorText(e), 'error'));
+      void api.mediaItem(nav.inputId).then((m) => { setInput(m); setVideoEdit(m.kind === 'video'); setAspect('auto'); }).catch((e: unknown) => toast(errorText(e), 'error'));
     }
     if (nav.fromJob) {
       void api.job(nav.fromJob).then(async (j) => {
         const p = j.params as Params;
         setMode(j.task.endsWith('video') ? 'video' : 'image');
+        setVideoEdit(j.task === 'video_to_video');
         setModelId(j.model_id);
         setPrompt(String(p.prompt ?? ''));
         setNegative(String(p.negative_prompt ?? ''));
@@ -83,14 +88,34 @@ export default function Create() {
   }, [nav, setStudio]);
 
   const models = useQuery({ queryKey: qk.models, queryFn: () => api.models() });
+
+  // ---- the prompt writer: the text in the box is the idea; the full prompt replaces it (Undo puts it back) ----
+  const writer = (models.data?.items ?? []).find((x) => x.tasks.includes('prompt_expand'));
+  const [writing, setWriting] = useState(false);
+  async function writePrompt() {
+    const idea = prompt.trim();
+    if (!idea || writing) return;
+    setWriting(true);
+    try {
+      const { job } = await api.expandPrompt({ idea, target: mode, ...(mode === 'video' && input?.kind === 'image' ? { input_media_id: input.id } : {}) });
+      const done = await waitForJob((id) => api.job(id), job.id);
+      const before = prompt;
+      setPrompt(done.output_text ?? before);
+      resetServerErrors();
+      toast(t('create.written'), 'success', { label: t('common.undo'), run: () => setPrompt(before) });
+    } catch (e) { toast(errorText(e), 'error'); } finally { setWriting(false); }
+  }
   const recent = useQuery({ queryKey: qk.jobs, queryFn: () => api.jobs({ limit: 30 }) });
   useEffect(() => { if (recent.data) upsertJobs(recent.data.items); }, [recent.data, upsertJobs]);
 
-  const installed = useMemo(() => (models.data?.items ?? []).filter((m) => m.kind === mode && m.installed && m.capabilities), [models.data, mode]);
+  const installed = useMemo(() => (models.data?.items ?? [])
+    .filter((m) => m.kind === mode && m.installed && m.capabilities &&
+      (videoEdit ? m.tasks.includes('video_to_video') : isGenerationModel(m))), [models.data, mode, videoEdit]);
   const model: Model | undefined = installed.find((m) => m.id === modelId) ?? installed.find((m) => m.is_default) ?? installed[0];
   const caps = model?.capabilities ?? null;
   const hasInput = !!input;
-  const task = caps ? chooseTask(caps, mode, hasInput) : null;
+  const task = caps ? videoEdit ? input?.kind === 'video' && caps.tasks.video_to_video ? 'video_to_video' : null
+    : chooseTask(caps, mode, hasInput) : null;
   const specs: Record<string, ParamSpec> = caps && task ? specsFor(caps, task) : {};
   const presetIds = Object.keys(caps?.presets ?? {});
   const activePreset = preset && presetIds.includes(preset) ? preset : presetIds.includes('balanced') ? 'balanced' : (presetIds[0] ?? null);
@@ -114,11 +139,12 @@ export default function Create() {
   }
   const fps = Number(base.fps ?? specs.fps?.default ?? 24);
   const frames = mode === 'video' && duration && specs.frames ? framesForDuration(duration, fps, specs.frames).preset : null;
+  const stops = specs.frames ? frameChoices(specs.frames) : [];
   const raw: Params = {
     ...overrides,
     prompt: mode === 'video' && move ? applyCameraMove(prompt, move) : prompt,
     ...(negative.trim() && caps?.supports_negative_prompt ? { negative_prompt: negative } : {}),
-    ...(size ?? {}),
+    ...(videoEdit ? {} : size ?? {}),
     ...(frames ? { frames } : {}),
     ...(specs.batch_size && count > 1 ? { batch_size: count } : {}),
     ...(seedMode === 'fixed' ? { seed: seed === '' ? '' : Number(seed) } : {}),
@@ -130,7 +156,7 @@ export default function Create() {
   const resetServerErrors = () => { if (Object.keys(serverErrors).length) setServerErrors({}); };
 
   // ---- jobs shown on the canvas and in the session column ----------------------------------------
-  const jobList = useMemo(() => Object.values(jobs).filter((j) => !j.task.startsWith('_'))
+  const jobList = useMemo(() => Object.values(jobs).filter((j) => !j.task.startsWith('_') && j.task !== 'prompt_expand')
     .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 14), [jobs]);
   const focused: Job | undefined = (focusJob ? jobs[focusJob] : undefined) ?? jobList.find((j) => !isTerminal(j.status))
     ?? jobList.find((j) => j.result_media_ids.length) ?? jobList[0];
@@ -145,12 +171,15 @@ export default function Create() {
     const stem = file.name.replace(/\.[^.]+$/, '');
     if (MEDIA_FILE.test(stem)) {
       const own = await api.mediaItem(stem).catch(() => null);
-      if (own && own.kind === 'image') { setInput(own); setAspect('auto'); return; }
+      if (own && own.kind === (videoEdit ? 'video' : 'image')) { setInput(own); setAspect('auto'); return; }
     }
-    if (!(UPLOAD_TYPES as readonly string[]).includes(file.type) || file.size > MAX_UPLOAD_BYTES) { toast(t('create.unsupportedFile'), 'error'); return; }
+    const types: readonly string[] = videoEdit ? VIDEO_UPLOAD_TYPES : UPLOAD_TYPES;
+    if (!types.includes(file.type) || file.size > (videoEdit ? MAX_VIDEO_UPLOAD_BYTES : MAX_UPLOAD_BYTES)) {
+      toast(t('create.unsupportedFile'), 'error'); return;
+    }
     setUploading(true);
     try {
-      const m = await uploadFile({ name: file.name.slice(-200), type: file.type as (typeof UPLOAD_TYPES)[number], data: new Uint8Array(await file.arrayBuffer()) });
+      const m = await uploadFile({ name: file.name.slice(-200), type: file.type as (typeof UPLOAD_TYPES)[number] | (typeof VIDEO_UPLOAD_TYPES)[number], data: new Uint8Array(await file.arrayBuffer()) });
       setInput(m);
       setAspect('auto');
     } catch (e) {
@@ -207,11 +236,11 @@ export default function Create() {
   }); // re-bound each render: cheap, and always sees the latest state
 
   const modeSwitch = (
-    <Segmented<Mode> value={mode} onChange={(m) => { setMode(m); setModelId(null); setResolution(null); setDuration(null); setAspect('auto'); resetServerErrors(); }}
+    <Segmented<Mode> value={mode} onChange={(m) => { setMode(m); setVideoEdit(false); if (videoEdit) setInput(null); setModelId(null); setResolution(null); setDuration(null); setAspect('auto'); resetServerErrors(); }}
       options={[{ value: 'image', label: t('create.image'), icon: 'image' }, { value: 'video', label: t('create.video'), icon: 'video' }]} />
   );
 
-  const showAspect = mode === 'image' || !hasInput || resolution !== null;
+  const showAspect = !videoEdit && (mode === 'image' || !hasInput || resolution !== null);
   const shownW = size?.width ?? (aspectId === 'match' ? null : Number(effective.width ?? 0));
   const shownH = size?.height ?? (aspectId === 'match' ? null : Number(effective.height ?? 0));
   const effFrames = Number(effective.frames ?? 0);
@@ -221,6 +250,10 @@ export default function Create() {
       <aside className="pane params" aria-label={t('nav.create')}>
         <div className="pane-scroll">
           {modeSwitch}
+          {mode === 'video' ? <div className="chips"><Chip selected={videoEdit} onClick={() => {
+            setVideoEdit(!videoEdit); setInput(null); setModelId(null); setDuration(null); setResolution(null);
+            setAspect('auto'); resetServerErrors();
+          }}>{t('create.editVideo')}</Chip></div> : null}
           {models.isLoading ? <div className="center"><span className="spinner big" /></div> : !installed.length ? (
             <Empty icon="models" title={t('create.noModels', { kind: t(mode === 'image' ? 'create.image' : 'create.video').toLowerCase() })}
               action={<Button variant="primary" onClick={() => useStudio.getState().go('models')}>{t('create.openModels')}</Button>} />
@@ -237,7 +270,7 @@ export default function Create() {
                 </Section>
               ) : null}
 
-              <Section title={t('create.input')}>
+              <Section title={t(videoEdit ? 'create.chooseVideo' : 'create.input')}>
                 <div className={`dropzone${dragOver ? ' over' : ''}${input ? ' filled' : ''}`}
                   onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setDragOver(true); }}
                   onDragLeave={() => setDragOver(false)}
@@ -253,14 +286,15 @@ export default function Create() {
                     </div>
                   ) : uploading ? <div className="row muted"><span className="spinner" />{t('create.uploading')}</div> : (
                     <div className="small muted">
-                      {t('create.drop')} <button type="button" className="link" onClick={() => fileInput.current?.click()}>{t('create.browse')}</button>
+                      {!videoEdit ? `${t('create.drop')} ` : null}<button type="button" className="link" onClick={() => fileInput.current?.click()}>{t('create.browse')}</button>
                       <div>{t('create.fromGallery')}</div>
                     </div>
                   )}
-                  <input ref={fileInput} type="file" hidden accept={UPLOAD_TYPES.join(',')}
+                  <input ref={fileInput} type="file" hidden accept={(videoEdit ? VIDEO_UPLOAD_TYPES : UPLOAD_TYPES).join(',')}
                     onChange={(e) => { void useFile(e.target.files?.[0]); e.target.value = ''; }} />
                 </div>
-                {mode === 'video' && caps && !caps.tasks.text_to_video && !hasInput ? <div className="small warn">{t('create.needsImage')}</div>
+                {videoEdit && !hasInput ? <div className="small muted">{t('create.editVideoHint')}</div>
+                  : mode === 'video' && caps && !caps.tasks.text_to_video && !hasInput ? <div className="small warn">{t('create.needsImage')}</div>
                   : mode === 'video' && !hasInput ? <div className="small muted">{t('create.textToVideo')}</div> : null}
               </Section>
 
@@ -270,6 +304,12 @@ export default function Create() {
                     placeholder={task === 'text_to_image' ? t('create.promptImage') : mode === 'video' ? t('create.promptVideo') : t('create.promptOptional')}
                     onChange={(e) => { setPrompt(e.target.value); resetServerErrors(); }} />
                 </Field>
+                <div className="row">
+                  <Button small variant="ghost" icon="wand" loading={writing}
+                    disabled={!prompt.trim() || !writer?.installed}
+                    title={!writer?.installed ? t('create.writerMissing') : t('create.writeHint')}
+                    onClick={() => void writePrompt()}>{writing ? t('create.writing') : t('create.write')}</Button>
+                </div>
                 {caps?.supports_negative_prompt ? (
                   <Field label={t('create.negative')} error={errText('negative_prompt')}>
                     <input value={negative} placeholder={t('create.negativeHint')} onChange={(e) => setNegative(e.target.value)} />
@@ -289,20 +329,26 @@ export default function Create() {
                 </Section>
               ) : null}
 
-              {mode === 'video' && specs.frames ? (
+              {mode === 'video' && !videoEdit && stops.length > 1 ? (
                 <Section title={t('create.duration')}>
-                  <div className="chips">
-                    <Chip selected={duration === null} onClick={() => setDuration(null)}>{`${secondsForFrames(Number(base.frames ?? 0), fps).toFixed(1)} s`}</Chip>
-                    {DURATION_PRESETS.map((d) => {
-                      const r = framesForDuration(d.seconds, fps, specs.frames!);
-                      return <Chip key={d.id} selected={duration === d.seconds} disabled={!r.supported}
-                        hint={r.supported ? undefined : t('create.tooLong')} onClick={() => setDuration(d.seconds)}>{`${d.seconds} s`}</Chip>;
-                    })}
+                  {/* Stops are exactly the lengths this model accepts, so the range follows the selected model. */}
+                  <Slider label={t('create.duration')} min={0} max={stops.length - 1} step={1}
+                    value={nearestChoice(stops, frames ?? Number(base.frames ?? stops[0]))}
+                    format={(i) => `${secondsForFrames(stops[i]!, fps).toFixed(1)} s`}
+                    onChange={(i) => setDuration(secondsForFrames(stops[i]!, fps))} />
+                  <div className="row between muted small">
+                    <span>{`${secondsForFrames(stops[0]!, fps).toFixed(1)} s`}</span>
+                    <span>{t('create.maxLength', { seconds: secondsForFrames(stops.at(-1)!, fps).toFixed(1) })}</span>
                   </div>
                 </Section>
               ) : null}
 
-              {mode === 'video' && wSpec && hSpec ? (
+              {videoEdit && specs.strength ? <Section title={t('create.editStrength')}>
+                <Slider label={t('create.editStrength')} min={specs.strength.min ?? 0.2} max={specs.strength.max ?? 0.85}
+                  step={specs.strength.step ?? 0.05} value={Number(overrides.strength ?? base.strength ?? 0.6)}
+                  format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setOverrides({ ...overrides, strength: v })} />
+              </Section> : null}
+              {mode === 'video' && !videoEdit && wSpec && hSpec ? (
                 <Section title={t('create.resolution')}>
                   <div className="chips">
                     <Chip selected={resolution === null} onClick={() => setResolution(null)}>
@@ -388,8 +434,8 @@ export default function Create() {
         </div>
         <footer className="pane-footer">
           <div className="row between small muted">
-            <span>{shownW && shownH ? t('create.sizeInfo', { width: shownW, height: shownH }) : t('create.matchImage')}</span>
-            {mode === 'video' && effFrames ? <span>{t('create.framesInfo', { frames: effFrames, seconds: secondsForFrames(effFrames, fps).toFixed(1), fps })}</span> : null}
+            <span>{videoEdit ? t('create.editVideo') : shownW && shownH ? t('create.sizeInfo', { width: shownW, height: shownH }) : t('create.matchImage')}</span>
+            {mode === 'video' && !videoEdit && effFrames ? <span>{t('create.framesInfo', { frames: effFrames, seconds: secondsForFrames(effFrames, fps).toFixed(1), fps })}</span> : null}
           </div>
           <Button variant="primary" icon="sparkles" className="wide" loading={submitting} onClick={() => void submit()}
             disabled={!task || uploading || (mode === 'video' && !hasInput && !caps?.tasks.text_to_video)}>

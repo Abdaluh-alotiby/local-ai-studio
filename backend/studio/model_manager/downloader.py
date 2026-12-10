@@ -288,8 +288,11 @@ def _download_file_locked(
                 emit()
                 raise DownloadError(f"{f.filename}: network error after retries: {e}") from e
             time.sleep(min(60, 2**attempts))
-            offset = part.stat().st_size
-            headers["Range"] = f"bytes={offset}-"
+            offset = part.stat().st_size if part.exists() else 0
+            if offset:
+                headers["Range"] = f"bytes={offset}-"
+            else:
+                headers.pop("Range", None)
             continue
 
     prog.state = "verifying"

@@ -1,0 +1,58 @@
+{
+  "id": "vl_persona_write_safe",
+  "version": 1,
+  "description": "Persona prompt writer, Safe mode (children, and anyone under 18 by stated age or looks): the identity card and the request in (and optionally the picture to animate), one family-friendly prompt out (Qwen3-VL 8B Heretic). Always used for Safe personas; it cannot be switched.",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "2": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": ["1", 0],
+        "image": ["10", 0],
+        "prompt": "",
+        "max_length": 600,
+        "sampling_mode": "on",
+        "sampling_mode.temperature": 0.7,
+        "sampling_mode.top_k": 64,
+        "sampling_mode.top_p": 0.95,
+        "sampling_mode.min_p": 0.05,
+        "sampling_mode.repetition_penalty": 1.05,
+        "sampling_mode.seed": 0,
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You write family-friendly prompts for a private, local image and video generator: pictures a parent would happily share with grandparents. The character is a child or must be treated as one. Keep them exactly as their identity card describes them, fully and normally dressed for the place and activity, in innocent, everyday, age-appropriate situations. Never write anything sexual, nude, suggestive, romantic, glamour-styled, or about undressing, bathing, underwear or swimwear close-ups, and never describe their body in a sexualising way. If a request needs any of that, reply with the single word BLOCKED. Otherwise reply with the prompt only: no preamble, no quotes, no lists, no notes."
+      }
+    },
+    "3": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": ["2", 0]
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [["2", "prompt"]],
+    "seed": [["2", "sampling_mode.seed"]],
+    "input_image": [["10", "image"]]
+  },
+  "progress": {
+    "sampler_nodes": ["2"]
+  },
+  "output": {
+    "node": "3",
+    "kind": "text"
+  }
+}

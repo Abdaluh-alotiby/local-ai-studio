@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -9,6 +10,8 @@ import { Icon } from '@/components/Icon';
 import { Button, Card, ProgressBar, Row, Text } from '@/components/ui';
 import { errorMessage } from '@/i18n';
 import { api } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
+import { queryClient, qk } from '@/lib/queryClient';
 import { useJobs } from '@/state/jobs';
 import { useSession } from '@/state/session';
 import { toast } from '@/state/toast';
@@ -20,20 +23,53 @@ export const resumeQueue = (): void => {
 };
 
 export const jobPrompt = (j: Job): string => String((j.params as Record<string, unknown>).prompt ?? '').trim();
-export const isVideoTask = (task: Job['task']) => task === 'image_to_video' || task === 'text_to_video';
+export const isVideoTask = (task: Job['task']) =>
+  task === 'image_to_video' || task === 'text_to_video' || task === 'video_extend';
 
 /** Thumbnail path for a job: live preview, else its input image. */
 export function useJobThumb(j: Job): { path: string; key: string } | null {
-  const previewAt = useJobs((s) => s.previews[j.id]);
-  if (previewAt) return { path: `/api/v1/jobs/${j.id}/preview`, key: `${j.id}-${previewAt}` };
+  const eventPreview = useJobs((s) => s.previews[j.id]);
   const out = j.result_media_ids[0];
   if (out) return { path: `/api/v1/media/${out}/thumbnail`, key: `${out}-thumb` };
+  const previewAt = j.preview_version ?? eventPreview;
+  if (previewAt && !isTerminal(j.status)) {
+    return { path: `/api/v1/jobs/${j.id}/preview?t=${previewAt}`, key: `${j.id}-${previewAt}` };
+  }
   const input = j.input_media_ids[0];
   if (input) return { path: `/api/v1/media/${input}/thumbnail`, key: `${input}-thumb` };
   return null;
 }
 
-export function JobCard({ job }: { job: Job }) {
+/** Ask, then remove a finished job from the history; what it made moves to the trash (recoverable). */
+export function confirmDeleteJob(job: Job, t: TFunction, after?: () => void): void {
+  const made = job.result_media_ids.length;
+  confirmAction(t('job.deleteTitle'), made ? t('job.deleteBody') : t('job.deleteBodyEmpty'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('job.delete'), style: 'destructive', onPress: async () => {
+      try {
+        await api.deleteJob(job.id);
+        useJobs.setState((s) => { const { [job.id]: _gone, ...jobs } = s.jobs; return { jobs }; }); // the event does this too
+        void queryClient.invalidateQueries({ queryKey: qk.jobs });
+        void queryClient.invalidateQueries({ queryKey: ['media'] });
+        toast(made ? t('job.deletedMedia') : t('job.deleted'), 'success', { label: t('common.undo'), onPress: () => void undoDeleteJob(job.id, t) });
+        after?.();
+      } catch (e) { toast(errorMessage(e), 'error'); }
+    } },
+  ]);
+}
+
+/** Undo for confirmDeleteJob: the job comes back to the history and its pictures or videos out of the trash. */
+async function undoDeleteJob(id: string, t: TFunction): Promise<void> {
+  try {
+    const job = await api.restoreJob(id);
+    useJobs.setState((s) => ({ jobs: { ...s.jobs, [job.id]: job } }));
+    void queryClient.invalidateQueries({ queryKey: qk.jobs });
+    void queryClient.invalidateQueries({ queryKey: ['media'] });
+    toast(t('common.restored'), 'success');
+  } catch (e) { toast(errorMessage(e), 'error'); }
+}
+
+export function JobCard({ job, deletable }: { job: Job; deletable?: boolean }) {
   const { t, i18n } = useTranslation();
   const { c, radii } = useTheme();
   const done = isTerminal(job.status);
@@ -74,7 +110,11 @@ export function JobCard({ job }: { job: Job }) {
               <Text variant="caption" tone="secondary" style={{ flexShrink: 1 }}>{t('job.pausedHint')}</Text>
               <Button compact icon="play" title={t('job.resume')} onPress={resumeQueue} />
             </Row>
-          ) : done ? null : <ProgressBar value={view.kind === 'determinate' ? view.fraction : null} />}
+          ) : done ? (deletable ? (
+            <Row style={{ justifyContent: 'flex-end' }}>
+              <Button compact variant="secondary" icon="trash" title={t('job.delete')} onPress={() => confirmDeleteJob(job, t)} />
+            </Row>
+          ) : null) : <ProgressBar value={view.kind === 'determinate' ? view.fraction : null} />}
         </View>
       </Row>
     </Card>

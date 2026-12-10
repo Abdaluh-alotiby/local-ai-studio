@@ -10,6 +10,22 @@ the running ComfyUI's own node definitions. Measured speed and memory numbers ar
 file. They are in [`benchmarks/results.md`](../benchmarks/results.md) and are only filled in by
 real runs.
 
+## LTX 2.3 distilled FP8 — 2026-12-07
+
+The catalog entry uses a single-stage ComfyUI workflow for text-to-video, image-to-video,
+and source-guided video edits. The registry pins 38,979,586,280 bytes in two artifacts.
+The checkpoint uses the [LTX-2 Community License](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2).
+
+| File | Source revision | Bytes |
+| --- | --- | ---: |
+| `ltx-2.3-22b-distilled-fp8.safetensors` | [Lightricks/LTX-2.3-fp8](https://huggingface.co/Lightricks/LTX-2.3-fp8/commit/1d756cd27fa11c0896c4dfee093cd1bf36c7f7a1) | 29,531,884,062 |
+| `gemma_3_12B_it_fp4_mixed.safetensors` | [Comfy-Org/ltx-2](https://huggingface.co/Comfy-Org/ltx-2/commit/fff639871e076110fc09c4cc43353c82a1b15ef1) | 9,447,702,218 |
+
+Registry and template binding tests passed. The downloader attempt stopped before receiving
+bytes because the execution environment could not resolve Hugging Face. Both artifacts remain
+missing and local SHA-256 and GPU inference are pending. Benchmark cases are
+`ltx23-t2v-draft` and `ltx23-t2v-balanced`.
+
 ## 1. CUDA and runtime compatibility (verified)
 
 | Check | Result |

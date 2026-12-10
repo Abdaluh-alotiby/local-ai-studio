@@ -1,0 +1,73 @@
+{
+  "id": "vl_check",
+  "version": 1,
+  "description": "Film: scores one shot's frame (or 4 frames of its clip) against its plan, as JSON (Qwen3-VL 8B).",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "2": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": [
+          "1",
+          0
+        ],
+        "image": [
+          "10",
+          0
+        ],
+        "prompt": "",
+        "max_length": 400,
+        "sampling_mode": "off",
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You are a strict script supervisor checking a film shot for continuity. Look only at the picture you are given and judge it against the plan in the request. Score each item from 1 (wrong) to 5 (exactly right); 3 means acceptable. Do not be generous: a different face, different clothes, a different room or the wrong framing is 1 or 2. Reply with the JSON object asked for and nothing else."
+      }
+    },
+    "3": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": [
+          "2",
+          0
+        ]
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "2",
+        "prompt"
+      ]
+    ],
+    "seed": [],
+    "input_image": [
+      [
+        "10",
+        "image"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "2"
+    ]
+  },
+  "output": {
+    "node": "3",
+    "kind": "text"
+  }
+}

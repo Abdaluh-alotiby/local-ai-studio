@@ -1,8 +1,7 @@
 # Local AI Studio
 
 Generate images and videos on your own Windows PC's NVIDIA GPU, and drive it from your iPhone or
-Android phone. No cloud inference, no accounts, no subscriptions: the models, your prompts and
-your media never leave your machines.
+Android phone. Generation runs on your PC, and access uses device pairing or optional free email accounts.
 
 ```
 iPhone / Android / Windows desktop app ──(LAN or Tailscale, paired token)──► FastAPI gateway :8420
@@ -11,7 +10,7 @@ iPhone / Android / Windows desktop app ──(LAN or Tailscale, paired token)─
                                                          GPU worker ──► ComfyUI (127.0.0.1 only) ──► RTX GPU
 ```
 
-## What it does today (v0.8.0 beta)
+## What it does today (v0.9.0 beta)
 
 | | Verified on an RTX 5080 16 GB |
 |---|---|

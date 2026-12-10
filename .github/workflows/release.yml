@@ -138,7 +138,7 @@ jobs:
 
           ${BETA_NOTE}
 
-          Everything runs on your own Windows PC with an NVIDIA GPU. No cloud inference, no accounts.
+          Inference runs on your own Windows PC with an NVIDIA GPU. Connect with device pairing or optional free email accounts.
 
           ### Files
           | File | What it is |

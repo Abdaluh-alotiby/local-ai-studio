@@ -43,7 +43,7 @@ export default function History() {
           <FlatList
             data={items}
             keyExtractor={(j) => j.id}
-            renderItem={({ item }) => <JobCard job={item} />}
+            renderItem={({ item }) => <JobCard job={item} deletable />}
             contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 12, paddingBottom: insets.bottom + 32 }}
             onEndReached={() => { if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage(); }}
             onEndReachedThreshold={0.5}

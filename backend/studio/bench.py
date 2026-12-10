@@ -49,6 +49,11 @@ PROMPT_IMG = (
     "A cinematic photograph of an elderly fisherman mending a red net on a wooden pier at golden hour, "
     "weathered hands, soft rim light, shallow depth of field, harbor boats in the background, 50mm lens"
 )
+PROMPT_TEXT = (
+    'A vintage travel poster for a coffee festival. Large bold headline "SUNSET COFFEE FESTIVAL", below it '
+    '"Old Harbor · 12-14 June", and at the bottom small text "Live music · Free tasting". An illustrated brass '
+    "coffee pot pouring into a small cup against an orange and teal sunset, clean flat shapes, centered layout"
+)
 PROMPT_VID = (
     "The fisherman pulls the red net slowly through his hands, gentle sea breeze moving his hair, "
     "water shimmering behind him, the camera slowly pushes in, natural motion, cinematic"
@@ -69,6 +74,31 @@ CASES: dict[str, dict[str, Any]] = {
                          "prompt": PROMPT_VID, "input": "sample_image"},
     "wan14b-i2v-balanced": {"model": "wan2.2-i2v-14b", "task": "image_to_video", "preset": "balanced",
                             "prompt": PROMPT_VID, "input": "sample_image"},
+    "ltx23-t2v-draft": {"model": "ltx-2.3", "task": "text_to_video", "preset": "draft", "prompt": PROMPT_VID},
+    "ltx23-t2v-balanced": {"model": "ltx-2.3", "task": "text_to_video", "preset": "balanced", "prompt": PROMPT_VID},
+    "ltx25-t2v-draft": {"model": "ltx-2.5", "task": "text_to_video", "preset": "draft", "prompt": PROMPT_VID},
+    "ltx25-t2v-balanced": {"model": "ltx-2.5", "task": "text_to_video", "preset": "balanced", "prompt": PROMPT_VID},
+    "ltx25-i2v-balanced": {"model": "ltx-2.5", "task": "image_to_video", "preset": "balanced",
+                           "prompt": PROMPT_VID, "input": "sample_image"},
+    "ltx25hq-t2v-balanced": {"model": "ltx-2.5-hq", "task": "text_to_video", "preset": "balanced",
+                             "prompt": PROMPT_VID},
+    "ltx25hq-i2v-balanced": {"model": "ltx-2.5-hq", "task": "image_to_video", "preset": "balanced",
+                             "prompt": PROMPT_VID, "input": "sample_image"},
+    "h3-t2v-balanced": {"model": "minimax-h3", "task": "text_to_video", "preset": "balanced", "prompt": PROMPT_VID},
+    "h3turbo-t2v-balanced": {"model": "minimax-h3-turbo", "task": "text_to_video", "preset": "balanced",
+                             "prompt": PROMPT_VID},
+    "fix-balanced": {"model": "qwen-image-2.1-fix", "task": "image_fix", "preset": "balanced", "prompt": "",
+                     "input": "sample_image"},
+    # The three large image models side by side: the same photo prompt, then a poster with words in it.
+    "qwen21-balanced": {"model": "qwen-image-2.1", "task": "text_to_image", "preset": "balanced", "prompt": PROMPT_IMG},
+    "qwen21-text": {"model": "qwen-image-2.1", "task": "text_to_image", "preset": "balanced", "prompt": PROMPT_TEXT},
+    "ming-balanced": {"model": "ming-image-0.2", "task": "text_to_image", "preset": "balanced", "prompt": PROMPT_IMG},
+    "ming-high": {"model": "ming-image-0.2", "task": "text_to_image", "preset": "high", "prompt": PROMPT_IMG},
+    "ming-text": {"model": "ming-image-0.2", "task": "text_to_image", "preset": "balanced", "prompt": PROMPT_TEXT},
+    "h3img-balanced": {"model": "minimax-h3-image", "task": "text_to_image", "preset": "balanced",
+                       "prompt": PROMPT_IMG},
+    "h3img-high": {"model": "minimax-h3-image", "task": "text_to_image", "preset": "high", "prompt": PROMPT_IMG},
+    "h3img-text": {"model": "minimax-h3-image", "task": "text_to_image", "preset": "balanced", "prompt": PROMPT_TEXT},
 }
 
 

@@ -70,7 +70,9 @@ export function normalizeServerUrl(input: string, defaultPort = 8420): string | 
   if (!/^https?:\/\//i.test(s)) s = `http://${s}`;
   const m = /^(https?):\/\/([^/\s:]+|\[[0-9a-fA-F:]+\])(?::(\d{1,5}))?\/?$/.exec(s);
   if (!m) return null;
-  const port = m[3] ? Number(m[3]) : defaultPort;
+  const scheme = m[1]!.toLowerCase();
+  const port = m[3] ? Number(m[3]) : scheme === 'https' ? 443 : defaultPort;
   if (port < 1 || port > 65535) return null;
-  return `${m[1]!.toLowerCase()}://${m[2]}:${port}`;
+  const suffix = m[3] || scheme === 'http' ? `:${port}` : '';
+  return `${scheme}://${m[2]}${suffix}`;
 }

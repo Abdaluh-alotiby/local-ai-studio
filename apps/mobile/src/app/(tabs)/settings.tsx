@@ -3,7 +3,7 @@ import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { ServerSettings } from '@las/types';
 
 import { Screen } from '@/components/Screen';
@@ -11,6 +11,7 @@ import { Banner, Card, Chip, Divider, ListItem, Row, Section, Segmented, SwitchR
 import { applyDirection, errorMessage, resolveLanguage, type Language } from '@/i18n';
 import i18n from '@/i18n';
 import { api } from '@/lib/api';
+import { confirmAction } from '@/lib/confirm';
 import { queryClient, qk } from '@/lib/queryClient';
 import { usePrefs } from '@/state/prefs';
 import { useSession } from '@/state/session';
@@ -21,6 +22,7 @@ const IDLE_CHOICES = [0, 5, 10, 15, 30, 60] as const;
 export default function Settings() {
   const { t } = useTranslation();
   const server = useSession((s) => s.server);
+  const accountMode = useSession((s) => s.accountMode);
   const forget = useSession((s) => s.forget);
   const prefs = usePrefs();
   const [restartNote, setRestartNote] = useState(false);
@@ -62,12 +64,27 @@ export default function Settings() {
   };
 
   const confirmForget = () => {
-    Alert.alert(t('settings.forget'), t('settings.forgetConfirm'), [
+    confirmAction(t('settings.forget'), t('settings.forgetConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('settings.forget'), style: 'destructive', onPress: async () => {
-        await forget();
-        queryClient.clear();
-        toast(t('settings.forgetDone'), 'success');
+        try {
+          await forget();
+          queryClient.clear();
+          toast(t('settings.forgetDone'), 'success');
+        } catch (e) { toast(errorMessage(e), 'error'); }
+      } },
+    ]);
+  };
+
+  const confirmDeleteAccount = () => {
+    confirmAction(t('settings.deleteAccount'), t('settings.deleteAccountConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('settings.deleteAccount'), style: 'destructive', onPress: async () => {
+        try {
+          await api.deleteAccount();
+          await forget();
+          queryClient.clear();
+        } catch (e) { toast(errorMessage(e), 'error'); }
       } },
     ]);
   };
@@ -98,16 +115,17 @@ export default function Settings() {
             right={<Text variant="label" tone={engineUp ? 'success' : 'danger'}>
               {engineUp ? t('settings.running') : t('settings.stopped')}</Text>} />
           <Divider />
-          <ListItem icon="phone" title={t('settings.devices')} onPress={() => router.push('/devices')} />
-          <Divider />
+          {!accountMode ? <><ListItem icon="phone" title={t('settings.devices')} onPress={() => router.push('/devices')} /><Divider /></> : null}
           <ListItem icon="queue" title={t('settings.history')} onPress={() => router.push('/history')} />
-          <Divider />
-          <ListItem icon="logs" title={t('settings.logs')} onPress={() => router.push('/logs')} />
+          {!accountMode ? <><Divider /><ListItem icon="logs" title={t('settings.logs')} onPress={() => router.push('/logs')} /></> : null}
         </Card>
         <Text variant="caption" tone="tertiary">{t('settings.tailscaleHint')}</Text>
       </Section>
 
       <Section title={t('settings.studio')}>
+        <Card style={{ paddingVertical: 4 }}>
+          <ListItem icon="image" title={t('pixel.title')} onPress={() => router.push('/pixel')} />
+        </Card>
         <Card style={{ gap: 12 }}>
           <Text variant="label">{t('settings.idleUnload')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -121,8 +139,7 @@ export default function Settings() {
           <ListItem icon={paused ? 'play' : 'pause'} title={paused ? t('settings.resumeQueue') : t('settings.pauseQueue')}
             subtitle={info.data ? t('settings.queueState', { running: info.data.queue.running, queued: info.data.queue.queued }) : null}
             onPress={() => void toggleQueue()} />
-          <Divider />
-          <ListItem icon="bolt" title={t('settings.unloadNow')} onPress={() => void unloadNow()} />
+          {!accountMode ? <><Divider /><ListItem icon="bolt" title={t('settings.unloadNow')} onPress={() => void unloadNow()} /></> : null}
         </Card>
       </Section>
 
@@ -166,6 +183,7 @@ export default function Settings() {
         </Card>
         <Card style={{ paddingVertical: 4 }}>
           <ListItem title={t('settings.forget')} destructive onPress={confirmForget} />
+          {accountMode ? <><Divider /><ListItem title={t('settings.deleteAccount')} destructive onPress={confirmDeleteAccount} /></> : null}
         </Card>
       </Section>
     </Screen>

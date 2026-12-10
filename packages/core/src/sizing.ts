@@ -1,5 +1,5 @@
 import type { ParamSpec } from '@las/types';
-import { snapToSpec } from './params';
+import { framesOffset, framesStep, snapToSpec } from './params';
 
 export interface AspectRatio { id: string; w: number; h: number }
 
@@ -66,7 +66,7 @@ export const DURATION_PRESETS: readonly DurationPreset[] = [
   { id: '10s', seconds: 10 },
 ];
 
-/** Frames for a duration at the model's fps, obeying 4n+1 and the model's frame limits. */
+/** Frames for a duration at the model's fps, obeying the model's frame rule (4n+1, 8n+1) and limits. */
 export function framesForDuration(seconds: number, fps: number, frames: ParamSpec): ResolvedPreset<number> {
   const wanted = seconds * fps + 1;
   const snapped = snapToSpec(frames, wanted);
@@ -76,3 +76,22 @@ export function framesForDuration(seconds: number, fps: number, frames: ParamSpe
 }
 
 export const secondsForFrames = (frames: number, fps: number): number => (frames - 1) / fps;
+
+/** Every length (in frames) the model accepts, shortest first: the stops of the duration slider.
+ *  LTX (8n+1, 24 fps) moves in 1/3 s steps, Wan 14B (4n+1, 16 fps) in 1/4 s, MiniMax H3 (17n+5) in ~0.7 s. */
+export function frameChoices(frames: ParamSpec): number[] {
+  const lo = Math.ceil(frames.min ?? 1);
+  const hi = Math.floor(frames.max ?? lo);
+  const k = framesStep(frames) ?? 1;
+  const r = framesOffset(frames);
+  const out: number[] = [];
+  for (let v = Math.ceil((lo - r) / k) * k + r; v <= hi; v += k) out.push(v);
+  return out;
+}
+
+/** Index of the slider stop closest to `frames` (a value from another model snaps to the nearest length). */
+export function nearestChoice(choices: readonly number[], frames: number): number {
+  let best = 0;
+  choices.forEach((v, i) => { if (Math.abs(v - frames) < Math.abs(choices[best]! - frames)) best = i; });
+  return best;
+}

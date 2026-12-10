@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 
 import type { ApiClient } from '@las/api-client';
-import { applyJobEvent } from '@las/core';
+import { applyJobEvent, isTerminal } from '@las/core';
 import type { Download, Job, WsEvent, WsTelemetry } from '@las/types';
 
 import type {
@@ -64,16 +64,18 @@ export const queryClient = new QueryClient({
 export const qk = {
   models: ['models'] as const, downloads: ['downloads'] as const, media: ['media'] as const, jobs: ['jobs'] as const,
   devices: ['devices'] as const, settings: ['server-settings'] as const, system: ['system'] as const,
-  storage: ['storage'] as const, presets: ['presets'] as const,
+  storage: ['storage'] as const, presets: ['presets'] as const, films: ['films'] as const, personas: ['personas'] as const,
 };
 
 // ---- app state ----------------------------------------------------------------------------------
-export type Screen = 'create' | 'gallery' | 'queue' | 'models' | 'devices' | 'server' | 'settings';
-export const SCREENS: Screen[] = ['create', 'gallery', 'queue', 'models', 'devices', 'server', 'settings'];
+export type Screen = 'create' | 'films' | 'personas' | 'gallery' | 'queue' | 'models' | 'devices' | 'server' | 'settings' | 'more' | 'pixel';
+export const SCREENS: Screen[] = ['create', 'films', 'personas', 'gallery', 'queue', 'models', 'devices', 'server', 'settings', 'more'];
 
 export interface NavParams { jobId?: string; mediaId?: string; inputId?: string; fromJob?: string; mode?: 'image' | 'video' }
 
-export interface Toast { id: number; text: string; tone: 'info' | 'error' | 'success' }
+/** A toast may carry one action, such as Undo after a delete; it then stays up longer. */
+export interface ToastAction { label: string; run: () => void }
+export interface Toast { id: number; text: string; tone: 'info' | 'error' | 'success'; action?: ToastAction }
 
 /** Free VRAM below which the UI stops autoplaying video and suggests turning hardware acceleration off. */
 export const TIGHT_VRAM_MB = 1200;
@@ -96,7 +98,7 @@ interface Studio {
   set: (p: Partial<Studio>) => void;
   upsertJobs: (jobs: Job[]) => void;
   applyEvent: (ev: WsEvent) => void;
-  toast: (text: string, tone?: Toast['tone']) => void;
+  toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
   dismiss: (id: number) => void;
 }
 
@@ -107,7 +109,15 @@ export const useStudio = create<Studio>((set, get) => ({
   jobs: {}, previews: {}, downloads: {}, toasts: [], focusJob: null,
   go: (screen, params = {}) => set({ screen, params }),
   set: (p) => set(p),
-  upsertJobs: (list) => set({ jobs: { ...get().jobs, ...Object.fromEntries(list.map((j) => [j.id, j])) } }),
+  upsertJobs: (list) => {
+    const jobs = { ...get().jobs };
+    for (const j of list) {
+      const prev = jobs[j.id];
+      if (prev && isTerminal(prev.status) && !isTerminal(j.status)) continue;
+      jobs[j.id] = j;
+    }
+    set({ jobs });
+  },
   applyEvent: (ev) => {
     if (ev.channel === 'jobs') {
       if (ev.event === 'job.preview' && ev.job_id) {
@@ -121,15 +131,15 @@ export const useStudio = create<Studio>((set, get) => ({
       if (d) set({ downloads: { ...get().downloads, [d.id]: d } });
     }
   },
-  toast: (text, tone = 'info') => {
+  toast: (text, tone = 'info', action) => {
     const id = ++toastId;
-    set({ toasts: [...get().toasts.slice(-3), { id, text, tone }] });
-    setTimeout(() => get().dismiss(id), tone === 'error' ? 6000 : 3500);
+    set({ toasts: [...get().toasts.slice(-3), { id, text, tone, action }] });
+    setTimeout(() => get().dismiss(id), action ? 8000 : tone === 'error' ? 6000 : 3500);
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
 }));
 
-export const toast = (text: string, tone?: Toast['tone']) => useStudio.getState().toast(text, tone);
+export const toast = (text: string, tone?: Toast['tone'], action?: ToastAction) => useStudio.getState().toast(text, tone, action);
 
 export function freeVramMb(t: WsTelemetry | null): number | null {
   const g = t?.gpu;

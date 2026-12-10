@@ -1,0 +1,247 @@
+{
+  "id": "qwen21_fix",
+  "version": 2,
+  "description": "Image fix: Qwen3-VL 8B lists what is drawn in the input (TextGenerate with the image), then writes one edit instruction from that list alone (text only, greedy); Qwen-Image 2.1 Edit applies it to the same image. The client's prompt is only a note appended to the inspector's request.",
+  "graph": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "QwenImage21Cache",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "device": "auto",
+        "dtype": "default"
+      }
+    },
+    "3": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "4": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": ""
+      }
+    },
+    "12": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "prompt": "First, list every hand drawn in this picture, one per line, with where it is in the frame (top, middle, bottom; left, center, right) and how many fingers it shows (or \"fingers hidden\").\nThen list every arm, one per line: which person it belongs to (person 1, person 2, ... numbered from picture-left), which shoulder it starts from (picture-left or picture-right shoulder), and which hand it ends in.\nThen list anything malformed: fused, duplicated or floating body parts, limbs bent the wrong way, a distorted face, eyes or teeth, merged people, a melted object. Write \"malformed: none\" if nothing.\nEnd with one line per person: PERSON <n> (<where>): ARMS <n>, HANDS <n>, LEGS <n>.",
+        "max_length": 700,
+        "sampling_mode": "off",
+        "image": [
+          "10",
+          0
+        ],
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You inspect AI-generated pictures. AI pictures often contain extra or missing body parts, so never assume a person has the normal number of arms, hands, legs or fingers: report only what is actually drawn, and never revise a count to match what is normal."
+      }
+    },
+    "18": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": "Inventory:",
+        "string_b": [
+          "12",
+          0
+        ],
+        "delimiter": "\n"
+      }
+    },
+    "19": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": [
+          "18",
+          0
+        ],
+        "string_b": "User note:",
+        "delimiter": "\n\n"
+      }
+    },
+    "11": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": [
+          "19",
+          0
+        ],
+        "string_b": "",
+        "delimiter": " "
+      }
+    },
+    "20": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "prompt": [
+          "11",
+          0
+        ],
+        "max_length": 400,
+        "sampling_mode": "off",
+        "thinking": false,
+        "use_default_template": true,
+        "system_prompt": "You write one short image-editing instruction that repairs mistakes in an AI-generated picture, using only the inventory you are given (you cannot see the picture).\nDecide from the PERSON lines at the end of the inventory: there is a mistake only when a PERSON line shows ARMS, HANDS or LEGS above 2, or when the inventory names something malformed, or a hand with more than five fingers. Fewer parts is NOT a mistake (they are often hidden by clothing, water, other people or the frame edge). Two people each having two arms is normal.\nRemove only as many parts as needed to get back to two: if a person has three arms, remove exactly ONE arm. When one shoulder has two arms, remove the one that does not match the pose, usually the raised or trailing one.\nName each part to remove in plain words by what it looks like and where it is, for example \"the arm raised above her head\" or \"the arm hanging down on the left side of the picture\". Do not use coordinates or parentheses, and do not describe the parts that stay.\nExample: \"Remove the extra arm raised above her head. Keep everything else identical: the same person, face, pose, both remaining arms, clothing, text, background, lighting, colors and composition.\"\nIf the user's note names a problem, fix that first. If there is no mistake, reply exactly: \"Keep the image identical.\"\nReply with the instruction only: English, plain text, no preamble, no markdown."
+      }
+    },
+    "13": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": [
+          "20",
+          0
+        ]
+      }
+    },
+    "21": {
+      "class_type": "PreviewAny",
+      "inputs": {
+        "source": [
+          "12",
+          0
+        ]
+      }
+    },
+    "14": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": [
+          "3",
+          0
+        ],
+        "prompt": [
+          "20",
+          0
+        ],
+        "negative_prompt": "",
+        "resolution": 1536,
+        "vae": [
+          "4",
+          0
+        ],
+        "images.image_1": [
+          "10",
+          0
+        ]
+      }
+    },
+    "15": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "seed": 0,
+        "steps": 25,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "14",
+          0
+        ],
+        "negative": [
+          "14",
+          1
+        ],
+        "latent_image": [
+          "14",
+          2
+        ],
+        "denoise": 1.0
+      }
+    },
+    "16": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "15",
+          0
+        ],
+        "vae": [
+          "4",
+          0
+        ]
+      }
+    },
+    "17": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "16",
+          0
+        ],
+        "filename_prefix": "las/fix"
+      }
+    }
+  },
+  "bindings": {
+    "prompt": [
+      [
+        "11",
+        "string_b"
+      ]
+    ],
+    "seed": [
+      [
+        "15",
+        "seed"
+      ]
+    ],
+    "steps": [
+      [
+        "15",
+        "steps"
+      ]
+    ],
+    "input_image": [
+      [
+        "10",
+        "image"
+      ]
+    ],
+    "filename_prefix": [
+      [
+        "17",
+        "filename_prefix"
+      ]
+    ]
+  },
+  "progress": {
+    "sampler_nodes": [
+      "15"
+    ]
+  },
+  "output": {
+    "node": "17",
+    "kind": "image"
+  }
+}

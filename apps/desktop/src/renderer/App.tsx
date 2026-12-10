@@ -1,33 +1,43 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatMemory } from '@las/core';
+import { formatMemory, isTerminal } from '@las/core';
 import type { WsEvent, WsTelemetry } from '@las/types';
 
 import { CH, type BackendState, type ConnState, type DesktopSettings } from '../shared/contract';
 import { errorText } from './i18n';
-import { SCREENS, freeVramMb, isTyping, las, qk, queryClient, setSettings, useGpuTight, useStudio, type NavParams, type Screen } from './lib';
+import { SCREENS, api, freeVramMb, isTyping, las, qk, queryClient, setSettings, useGpuTight, useStudio, type NavParams, type Screen } from './lib';
 import Connect from './screens/Connect';
 import Create from './screens/Create';
 import Devices from './screens/Devices';
+import Films from './screens/Films';
+import Personas from './screens/Personas';
 import Gallery from './screens/Gallery';
 import Models from './screens/Models';
+import More from './screens/More';
+import PixelArt from './screens/PixelArt';
 import Queue from './screens/Queue';
 import Server from './screens/Server';
 import Settings from './screens/Settings';
 import { Banner, Button, Dialogs, Icon, Progress, Toasts, type IconName } from './ui';
 
 const ICONS: Record<Screen, IconName> = {
-  create: 'sparkles', gallery: 'gallery', queue: 'queue', models: 'models', devices: 'devices', server: 'server', settings: 'settings',
+  create: 'sparkles', films: 'film', personas: 'user', gallery: 'gallery', queue: 'queue', models: 'models', devices: 'devices', server: 'server', settings: 'settings',
+  more: 'settings', pixel: 'image',
 };
 
 /** Which queries an event makes stale. Job snapshots go straight into the store. */
 function invalidateFor(ev: WsEvent): void {
   const e = ev.event;
-  if (e === 'job.completed' || e.startsWith('media.')) void queryClient.invalidateQueries({ queryKey: qk.media });
-  if (e === 'job.completed' || e === 'job.failed' || e === 'job.cancelled' || e === 'job.queued') void queryClient.invalidateQueries({ queryKey: qk.jobs });
-  if (e.startsWith('model.') || e === 'download.completed' || e === 'job.completed') void queryClient.invalidateQueries({ queryKey: qk.models });
+  const trash = e === 'job.deleted' || e === 'job.restored'; // the history and the gallery both change
+  if (e === 'job.completed' || trash || e.startsWith('media.')) void queryClient.invalidateQueries({ queryKey: qk.media });
+  if (e === 'job.completed' || e === 'job.failed' || e === 'job.cancelled' || e === 'job.queued' || trash) void queryClient.invalidateQueries({ queryKey: qk.jobs });
+  if (e.startsWith('model.') || e === 'models.unloaded' || e === 'download.completed' || e === 'job.completed') {
+    void queryClient.invalidateQueries({ queryKey: qk.models }); // "In memory" labels
+  }
   if (e.startsWith('download.') && e !== 'download.progress') void queryClient.invalidateQueries({ queryKey: qk.downloads });
+  if (e === 'film.updated') void queryClient.invalidateQueries({ queryKey: qk.films }); // the list and each film
+  if (e === 'persona.updated') void queryClient.invalidateQueries({ queryKey: qk.personas });
   if (e.startsWith('queue.')) void queryClient.invalidateQueries({ queryKey: qk.settings });
 }
 
@@ -68,6 +78,44 @@ function useShortcuts(): void {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+}
+
+function useAccountJobs(conn: ConnState | null): void {
+  useEffect(() => {
+    if (conn?.status !== 'connected' || !conn.accountMode) return;
+    let stopped = false;
+    let pending = false;
+    const refresh = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const { items } = await queryClient.fetchQuery({
+          queryKey: qk.jobs, queryFn: () => api.jobs({ limit: 30 }), staleTime: 0,
+        });
+        if (stopped) return;
+        const seen = new Set(items.map((job) => job.id));
+        const olderActive = Object.values(useStudio.getState().jobs)
+          .filter((job) => !isTerminal(job.status) && !seen.has(job.id));
+        const snapshots = await Promise.allSettled(olderActive.map((job) => api.job(job.id)));
+        if (stopped) return;
+        useStudio.getState().upsertJobs([...items, ...snapshots.flatMap((r) => r.status === 'fulfilled' ? [r.value] : [])]);
+        // The first page is already current. Refresh gallery, queue history and the other visible screens.
+        void queryClient.invalidateQueries({ predicate: (q) => q.queryKey.length !== 1 || q.queryKey[0] !== qk.jobs[0] });
+      } catch (e) {
+        if (!stopped) console.warn('Could not refresh account jobs', e);
+      } finally {
+        pending = false;
+      }
+    };
+    void refresh();
+    const timer = setInterval(() => void refresh(), 3000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      queryClient.clear();
+      useStudio.getState().set({ jobs: {}, previews: {}, focusJob: null });
+    };
+  }, [conn?.status, conn?.accountMode, conn?.baseUrl]);
 }
 
 function useTheme(): void {
@@ -130,7 +178,8 @@ function ConnBadge() {
 }
 
 const BODY: Record<Screen, () => React.JSX.Element | null> = {
-  create: Create, gallery: Gallery, queue: Queue, models: Models, devices: Devices, server: Server, settings: Settings,
+  create: Create, films: Films, personas: Personas, gallery: Gallery, queue: Queue, models: Models, devices: Devices, server: Server, settings: Settings,
+  more: More, pixel: PixelArt,
 };
 
 export default function App() {
@@ -141,21 +190,24 @@ export default function App() {
   const screen = useStudio((s) => s.screen);
   const go = useStudio((s) => s.go);
   const conn = useStudio((s) => s.conn);
+  useAccountJobs(conn);
+  const accountMode = !!conn?.accountMode;
   const running = useStudio((s) => Object.values(s.jobs).filter((j) => !['completed', 'failed', 'cancelled', 'interrupted'].includes(j.status)).length);
   const connected = conn?.status === 'connected';
   // Server and Settings stay usable without a connection (start the server, change settings).
   const needsConnect = !!conn && !connected && conn.status !== 'connecting' && screen !== 'server' && screen !== 'settings';
-  const Body = BODY[screen];
+  const Body = BODY[accountMode && (screen === 'devices' || screen === 'server') ? 'create' : screen];
 
   return (
     <div className="app">
       <nav className="sidebar" aria-label="Main">
         <div className="brand"><img src="./icon.png" alt="" width={28} height={28} /><span>Local AI Studio</span></div>
         <ul>
-          {SCREENS.map((s, i) => (
+          {SCREENS.filter((s) => !accountMode || (s !== 'devices' && s !== 'server')).map((s, i) => (
             <li key={s}>
-              <button type="button" className={screen === s ? 'on' : ''} aria-current={screen === s ? 'page' : undefined}
-                onClick={() => go(s)} title={`${t(`nav.${s}`)} (Ctrl+${i + 1})`}>
+              <button type="button" className={screen === s || (s === 'more' && screen === 'pixel') ? 'on' : ''}
+                aria-current={screen === s ? 'page' : undefined}
+                onClick={() => go(s)} title={i < 9 ? `${t(`nav.${s}`)} (Ctrl+${i + 1})` : t(`nav.${s}`)}>
                 <Icon name={ICONS[s]} /><span>{t(`nav.${s}`)}</span>
                 {s === 'queue' && running ? <span className="count">{running}</span> : null}
               </button>

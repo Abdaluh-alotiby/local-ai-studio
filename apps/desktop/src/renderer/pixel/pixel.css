@@ -1,0 +1,65 @@
+.pixel-layout {
+  display: grid;
+  grid-template-columns: 190px minmax(350px, 1fr) minmax(220px, 280px);
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pixel-layout > * { min-width: 0; padding: 14px; }
+.pixel-library { border-inline-end: 1px solid var(--border); background: var(--surface); }
+.pixel-inspector { border-inline-start: 1px solid var(--border); background: var(--surface); }
+.pixel-workspace label { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); font-size: 12px; }
+.pixel-workspace input:not([type=checkbox]):not([type=color]):not([type=range]),
+.pixel-workspace textarea, .pixel-workspace select {
+  min-width: 0; width: 100%; padding: 5px 7px; background: var(--raised); border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm); color: var(--text);
+}
+.pixel-workspace input[type=number] { max-width: 85px; }
+.pixel-workspace textarea { min-height: 54px; resize: vertical; }
+.pixel-workspace hr { width: 100%; border: 0; border-top: 1px solid var(--border); }
+.pixel-library > .btn { justify-content: flex-start; white-space: normal; height: auto; min-height: 28px; }
+.pixel-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pixel-controls label:has(input[type=checkbox]), .pixel-controls label:has(input[type=color]) { flex-direction: row; align-items: center; }
+.pixel-editor { display: flex; flex-direction: column; gap: 10px; }
+.pixel-swatch { width: 22px; height: 22px; border-radius: 3px; border: 1px solid var(--border-strong); cursor: pointer; }
+.pixel-viewport {
+  min-height: 190px; padding: 16px; overflow: auto; display: grid; justify-content: safe center; align-content: center;
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--r);
+}
+.pixel-checker {
+  background-color: #292931;
+  background-image: conic-gradient(#393943 25%, #292931 0 50%, #393943 0 75%, #292931 0);
+  background-size: 16px 16px;
+}
+.pixel-image { display: block; image-rendering: pixelated; }
+.pixel-canvas { position: relative; cursor: crosshair; touch-action: none; user-select: none; }
+.pixel-canvas > .pixel-image, .pixel-onion, .pixel-onion > .pixel-image { width: 100%; height: 100%; }
+.pixel-canvas > .pixel-image, .pixel-onion, .pixel-pivot, .pixel-selection { position: absolute; pointer-events: none; }
+.pixel-onion { opacity: 0.26; }
+.pixel-grid::after {
+  position: absolute; inset: 0; content: ''; pointer-events: none;
+  background-image: linear-gradient(to right, #d7e4f42a 1px, transparent 1px), linear-gradient(to bottom, #d7e4f42a 1px, transparent 1px);
+  background-size: var(--pixel-step) var(--pixel-step);
+}
+.pixel-selection { border: 1px dashed #fff; background: #7cc4ff2b; }
+.pixel-pivot { height: 8px; width: 8px; transform: translate(-50%, -50%); border: 1px solid #ff7149; border-radius: 100%; }
+.pixel-timeline { display: flex; overflow: auto; gap: 6px; }
+.pixel-timeline button {
+  display: grid; justify-items: center; gap: 4px; flex: 0 0 auto; padding: 4px 6px;
+  background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-sm); cursor: pointer;
+}
+.pixel-timeline button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.pixel-timeline .pixel-image { width: 44px; height: 44px; object-fit: contain; }
+.pixel-timeline span { font-size: 10px; }
+.pixel-comparison { display: flex; flex-wrap: wrap; gap: 12px; }
+.pixel-comparison figure { margin: 0; width: 112px; text-align: center; }
+.pixel-comparison .pixel-image { width: 112px; height: 112px; object-fit: contain; background: var(--raised); }
+.pixel-comparison figcaption { font-size: 12px; color: var(--text-2); }
+.pixel-job { display: grid; gap: 5px; border-top: 1px solid var(--border); padding-top: 8px; }
+.pixel-generation details { color: var(--text-2); }
+.pixel-generation details label { flex-direction: row; }
+@media (max-width: 1170px) {
+  .pixel-layout { grid-template-columns: 165px minmax(320px, 1fr); }
+  .pixel-inspector { grid-column: 2; border-inline-start: 0; border-top: 1px solid var(--border); }
+  .pixel-library { grid-row: 1 / span 2; }
+}

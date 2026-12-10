@@ -10,12 +10,14 @@ import { api } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
 import { queryClient, qk } from '@/lib/queryClient';
 import { isDownloadActive, useDownloads } from '@/state/downloads';
+import { useSession } from '@/state/session';
 import { toast } from '@/state/toast';
 
 /** Download / pause / resume / cancel / load / unload / make default, shared by the list and detail screens. */
 export function ModelActions({ model }: { model: Model }) {
   const { t, i18n } = useTranslation();
   const live = useDownloads((s) => s.byModel[model.id]);
+  const accountMode = useSession((s) => s.accountMode);
   const d = live ?? model.download ?? null;
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -47,6 +49,8 @@ export function ModelActions({ model }: { model: Model }) {
       ],
     );
   };
+
+  if (accountMode) return null;
 
   if (isDownloadActive(d) && d) {
     const frac = d.total_bytes ? (d.done_bytes ?? 0) / d.total_bytes : null;

@@ -15,11 +15,13 @@ import { Button, Chip, EmptyState, Field, Row, Skeleton, Text } from '@/componen
 import { errorMessage } from '@/i18n';
 import { api } from '@/lib/api';
 import { haptics } from '@/lib/haptics';
+import { restoreMedia } from '@/lib/media';
 import { queryClient, qk } from '@/lib/queryClient';
+import { useFilmDraft } from '@/state/film';
 import { toast } from '@/state/toast';
 import { useTheme } from '@/theme';
 
-type Filter = 'all' | 'images' | 'videos' | 'favorites' | 'uploads';
+type Filter = 'all' | 'images' | 'videos' | 'favorites' | 'uploads' | 'trash';
 const GAP = 8;
 
 /** Greedy two-column masonry: each tile goes to the shorter column. */
@@ -41,7 +43,11 @@ export default function Gallery() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ pick?: string }>();
-  const pick = params.pick === 'image' || params.pick === 'video' ? params.pick : null;
+  // Pick mode: choose an image for Create (?pick=image|video) or for a Change clothes slot (?pick=person|clothes).
+  // Or for a film's character or place photo (?pick=film:<character key>|film:place).
+  const pick = params.pick === 'image' || params.pick === 'video' || params.pick === 'edit-video' || params.pick === 'person' || params.pick === 'clothes'
+    || params.pick?.startsWith('film:') ? params.pick : null;
+  const back = pick === 'person' || pick === 'clothes' ? '/tryon' : pick?.startsWith('film:') ? '/film/new' : '/create';
 
   const [filter, setFilter] = useState<Filter>('all');
   const [collectionId, setCollectionId] = useState<string | null>(null);
@@ -54,7 +60,9 @@ export default function Gallery() {
   useEffect(() => { const h = setTimeout(() => setQ(search.trim()), 300); return () => clearTimeout(h); }, [search]);
 
   const filters = useMemo(() => {
-    if (pick) return { kind: 'image' as const, role: 'all' as const, q: q || undefined, limit: 40 };
+    if (pick) return { kind: pick === 'edit-video' ? 'video' as const : 'image' as const,
+      role: 'all' as const, q: q || undefined, limit: 40 };
+    if (filter === 'trash') return { role: 'all' as const, trashed: true, q: q || undefined, limit: 40 };
     return {
       kind: filter === 'images' ? 'image' as const : filter === 'videos' ? 'video' as const : undefined,
       role: filter === 'uploads' ? 'input' as const : 'output' as const,
@@ -70,6 +78,7 @@ export default function Gallery() {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
   const collections = useQuery({ queryKey: qk.collections, queryFn: () => api.collections(), enabled: !pick });
+  const trash = filter === 'trash' && !pick;
   const items = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data]);
   const colW = (width - 32 - GAP) / 2;
   const [left, right] = useMemo(() => columns(items, colW), [items, colW]);
@@ -91,10 +100,16 @@ export default function Gallery() {
   const open = (m: Media) => {
     if (pick) {
       router.setParams({ pick: '' }); // the tab keeps its params; leave pick mode before switching back
-      router.navigate({ pathname: '/create', params: { input: m.id, mode: pick } });
+      if (back === '/film/new') {
+        useFilmDraft.getState().setPhoto(pick.slice('film:'.length), m);
+        router.dismissTo('/film/new'); // back to the open form, not a second copy of it
+      } else if (back === '/tryon') router.dismissTo({ pathname: '/tryon', params: { [pick]: m.id } });
+      else router.navigate({ pathname: '/create', params: { input: m.id, mode: pick === 'edit-video' ? 'video' : pick,
+        ...(pick === 'edit-video' ? { edit: 'video' } : {}) } });
       return;
     }
     if (selecting) { toggle(m.id); return; }
+    if (trash) { setSelecting(true); toggle(m.id); return; } // in the trash a tap selects: there is no viewer
     router.push({ pathname: '/media/[id]', params: { id: m.id } });
   };
   const stopSelecting = () => { setSelecting(false); setSelected(new Set()); };
@@ -107,7 +122,7 @@ export default function Gallery() {
         try {
           const r = await api.batchDelete(ids);
           haptics.success();
-          toast(t('gallery.deleted', { count: r.deleted.length }), 'success');
+          toast(t('gallery.deleted', { count: r.deleted.length }), 'success', { label: t('common.undo'), onPress: () => void restoreMedia(r.deleted, t) });
           stopSelecting();
           await queryClient.invalidateQueries({ queryKey: ['media'] });
           await queryClient.invalidateQueries({ queryKey: qk.collections });
@@ -131,8 +146,30 @@ export default function Gallery() {
 
   const filterChips: [Filter, string][] = [
     ['all', t('gallery.all')], ['images', t('gallery.images')], ['videos', t('gallery.videos')],
-    ['favorites', t('gallery.favorites')], ['uploads', t('gallery.uploads')],
+    ['favorites', t('gallery.favorites')], ['uploads', t('gallery.uploads')], ['trash', t('gallery.trash')],
   ];
+  const restoreSelected = async () => {
+    await restoreMedia([...selected], t);
+    stopSelecting();
+  };
+  /** Delete permanently: out of the studio for good; Windows keeps the files in the PC's Recycle Bin. */
+  const purgeSelected = () => {
+    const ids = [...selected];
+    Alert.alert(t('gallery.purgeConfirm', { count: ids.length }), t('gallery.purgeHint'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('gallery.purge'), style: 'destructive', onPress: async () => {
+        try {
+          const r = await api.purgeMedia(ids);
+          haptics.success();
+          if (r.purged.length) toast(t('gallery.purged', { count: r.purged.length }), 'success');
+          if (r.skipped.length) toast(t('gallery.purgeSkipped', { count: r.skipped.length }), 'error');
+          stopSelecting();
+          await queryClient.invalidateQueries({ queryKey: ['media'] });
+          await queryClient.invalidateQueries({ queryKey: qk.collections });
+        } catch (e) { toast(errorMessage(e), 'error'); }
+      } },
+    ]);
+  };
 
   return (
     <Screen
@@ -140,7 +177,7 @@ export default function Gallery() {
       scroll={false}
       banner={!pick}
       right={pick ? <Button compact variant="ghost" title={t('common.cancel')}
-        onPress={() => { router.setParams({ pick: '' }); router.navigate('/create'); }} />
+        onPress={() => { router.setParams({ pick: '' }); router.navigate(back); }} />
         : items.length ? <Button compact variant="ghost" title={selecting ? t('common.done') : t('common.select')}
           onPress={() => (selecting ? stopSelecting() : setSelecting(true))} /> : undefined}
     >
@@ -149,8 +186,9 @@ export default function Gallery() {
           accessibilityLabel={t('gallery.search')} clearButtonMode="while-editing" />
         {!pick ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {filterChips.map(([f, label]) => <Chip key={f} label={label} selected={filter === f && !collectionId}
-              onPress={() => { setFilter(f); setCollectionId(null); }} />)}
+            {filterChips.map(([f, label]) => <Chip key={f} label={label} icon={f === 'trash' ? 'trash' : undefined}
+              selected={filter === f && !collectionId}
+              onPress={() => { setFilter(f); setCollectionId(null); stopSelecting(); }} />)}
             {collections.data?.items.map((col) => (
               <Chip key={col.id} icon="folder" label={`${col.name} · ${col.count}`} selected={collectionId === col.id}
                 onPress={() => { setCollectionId(col.id); setFilter('all'); }} />
@@ -178,7 +216,8 @@ export default function Gallery() {
         ) : list.isError ? (
           <EmptyState icon="warning" title={errorMessage(list.error)} action={<Button title={t('common.retry')} onPress={() => void list.refetch()} />} />
         ) : !items.length ? (
-          <EmptyState icon="gallery" title={q ? t('gallery.noResults') : t('gallery.emptyTitle')} body={q ? undefined : t('gallery.emptyHint')} />
+          trash && !q ? <EmptyState icon="trash" title={t('gallery.trashEmpty')} body={t('gallery.trashEmptyHint')} />
+            : <EmptyState icon="gallery" title={q ? t('gallery.noResults') : t('gallery.emptyTitle')} body={q ? undefined : t('gallery.emptyHint')} />
         ) : (
           <Row gap={GAP} style={{ alignItems: 'flex-start' }}>
             {[left, right].map((col, ci) => (
@@ -198,9 +237,18 @@ export default function Gallery() {
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 12, flexDirection: 'row', gap: 8,
           backgroundColor: c.surfaceRaised, borderRadius: 18, padding: 8, borderWidth: 1, borderColor: c.border }}>
           <Text variant="label" style={{ alignSelf: 'center', paddingHorizontal: 8, flex: 1 }}>{t('common.selected', { count: selected.size })}</Text>
-          <Button compact variant="secondary" icon="folder" title={t('gallery.addTo')} disabled={!selected.size}
-            onPress={() => router.push({ pathname: '/collect', params: { ids: [...selected].join(',') } })} />
-          <Button compact variant="danger" icon="trash" title={t('common.delete')} disabled={!selected.size} onPress={deleteSelected} />
+          {trash ? (
+            <>
+              <Button compact icon="restore" title={t('gallery.restore')} disabled={!selected.size} onPress={() => void restoreSelected()} />
+              <Button compact variant="danger" icon="trash" title={t('gallery.purge')} disabled={!selected.size} onPress={purgeSelected} />
+            </>
+          ) : (
+            <>
+              <Button compact variant="secondary" icon="folder" title={t('gallery.addTo')} disabled={!selected.size}
+                onPress={() => router.push({ pathname: '/collect', params: { ids: [...selected].join(',') } })} />
+              <Button compact variant="danger" icon="trash" title={t('common.delete')} disabled={!selected.size} onPress={deleteSelected} />
+            </>
+          )}
         </View>
       ) : null}
     </Screen>

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { formatBytes } from '@las/core';
+import { formatBytes, formatMemory } from '@las/core';
 import type { Model } from '@las/types';
 
 import { ModelActions } from '@/components/ModelActions';
@@ -12,8 +12,10 @@ import { Icon } from '@/components/Icon';
 import { Button, Card, EmptyState, Row, Section, Skeleton, Text, Touchable } from '@/components/ui';
 import { errorMessage } from '@/i18n';
 import { api } from '@/lib/api';
-import { qk } from '@/lib/queryClient';
+import { queryClient, qk } from '@/lib/queryClient';
 import { isDownloadActive, useDownloads } from '@/state/downloads';
+import { useSession } from '@/state/session';
+import { toast } from '@/state/toast';
 import { useTheme } from '@/theme';
 
 function Badge({ label, tone }: { label: string; tone: 'accent' | 'signal' | 'neutral' }) {
@@ -53,8 +55,34 @@ function ModelCard({ m }: { m: Model }) {
   );
 }
 
+/** GPU memory in use and a button that unloads every model. Always offered: a model can sit in GPU memory
+ *  without the studio marking it as loaded (one loaded outside the queue). */
+function GpuCard() {
+  const { t } = useTranslation();
+  const gpu = useSession((s) => s.telemetry?.gpu);
+  const [busy, setBusy] = useState(false);
+  const free = async () => {
+    setBusy(true);
+    try { await api.unloadAll(); toast(t('settings.unloadRequested'), 'success'); void queryClient.invalidateQueries({ queryKey: qk.models }); }
+    catch (e) { toast(errorMessage(e), 'error'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <View style={{ gap: 2 }}>
+          <Text variant="caption" tone="secondary">{t('models.gpu')}</Text>
+          <Text variant="mono">{formatMemory(gpu?.mem_used_mb, gpu?.mem_total_mb)}</Text>
+        </View>
+        <Button compact variant="secondary" title={t('models.freeGpu')} loading={busy} onPress={() => void free()} />
+      </Row>
+    </Card>
+  );
+}
+
 export default function Models() {
   const { t } = useTranslation();
+  const accountMode = useSession((s) => s.accountMode);
   const anyActive = useDownloads((s) => Object.values(s.byModel).some(isDownloadActive));
   const q = useQuery({ queryKey: qk.models, queryFn: () => api.models(), refetchInterval: anyActive ? 15_000 : false });
   const [refreshing, setRefreshing] = useState(false);
@@ -65,6 +93,7 @@ export default function Models() {
   ];
   return (
     <Screen title={t('tabs.models')} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await q.refetch(); setRefreshing(false); }}>
+      {!accountMode ? <GpuCard /> : null}
       {q.isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} style={{ height: 140 }} />)
         : q.isError ? <EmptyState icon="warning" title={errorMessage(q.error)} action={<Button title={t('common.retry')} onPress={() => void q.refetch()} />} />
         : groups.map(([title, list]) => list.length ? (

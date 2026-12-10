@@ -31,7 +31,9 @@ from studio.api.schemas import (
 from studio.auth import audit
 from studio.config import REPO_ROOT, get_settings
 from studio.db import Device, Download, Job, get_setting, set_setting
-from studio.jobqueue import enqueue, job_dict
+from studio.extend import overlap_for
+from studio.inference.templates import load_template
+from studio.jobqueue import TASK_INPUTS, enqueue, job_dict
 from studio.model_manager.downloader import DownloadError, file_status, missing_bytes
 from studio.model_manager.registry import get_registry
 
@@ -57,13 +59,18 @@ def model_dict(model_id: str, db: Session, detail: bool = False) -> dict[str, An
     defaults = {k for k, v in reg.defaults.items() if v == model_id}
     user_default = get_setting(db, f"default_model_{m.kind}", None)
     w = worker_status(db)
+    # Pipelines built from the same files (Qwen-Image 2.1 and its Fix, Change and Extract clothes; LTX fast and
+    # best) share one copy in GPU memory, so all of them are "in memory" when any one of them is loaded.
+    last = w.get("last_model")
+    resident = bool(w.get("online") and w.get("models_resident") and last in reg.models
+                    and set(reg.model(last).files) == set(m.files))
     dl = db.scalar(select(Download).where(Download.model_id == model_id).order_by(Download.created_at.desc()))
     out: dict[str, Any] = {
         "id": m.id, "name": m.name, "kind": m.kind, "version": m.version, "provider": m.provider,
         "license": m.license, "license_url": m.license_url, "description": m.description,
         "quantization": m.quantization, "tasks": m.tasks,
         "installed": installed,
-        "resident": bool(w.get("online") and w.get("models_resident") and w.get("last_model") == m.id),
+        "resident": resident,
         "is_default": (user_default == m.id) if user_default else bool(defaults & {m.kind}),
         "registry_defaults": sorted(defaults),
         "download_bytes": sum(f.size for f in files),
@@ -79,12 +86,24 @@ def model_dict(model_id: str, db: Session, detail: bool = False) -> dict[str, An
     return out
 
 
+# Input images each task takes, in order (try_on: the person, then the clothes).
+INPUT_IMAGES = {t: most for t, (kind, _, most) in TASK_INPUTS.items() if kind == "image"}
+# Pipelines with their own button or screen (and the film's steps): never the default for plain generation.
+SPECIAL_TASKS = {"image_fix", "video_extend", "video_to_video", "try_on", "extract_clothes", "image_expand",
+                 "describe_image",
+                 "storyboard", "scene_keyframe", "prompt_expand", "shot_plan", "shot_check", "persona_look",
+                 "persona_write", "persona_write_safe", "persona_shot"}
+
+
 def capabilities(model_id: str) -> dict[str, Any]:
     m = get_registry().model(model_id)
     return {
         "model_id": m.id, "kind": m.kind, "tasks": {
             t: {"params": {k: v.model_dump(exclude_none=True) for k, v in m.params_for(t).items()},
-                "needs_input_image": t in ("image_to_image", "image_to_video")}
+                "needs_input_image": INPUT_IMAGES.get(t, 0) > 0,
+                "needs_input_video": t in ("video_extend", "video_to_video"),
+                "input_images": INPUT_IMAGES.get(t, 0),
+                "overlap_frames": overlap_for(load_template(m.templates[t]).bindings) if t == "video_extend" else None}
             for t in m.tasks
         },
         "supports_negative_prompt": m.supports_negative_prompt,
@@ -180,6 +199,8 @@ def unload(model_id: str, db: Session = Depends(get_db), dev: Device = Depends(c
 def set_default(model_id: str, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
     _check(model_id)
     m = get_registry().model(model_id)
+    if not set(m.tasks) - SPECIAL_TASKS:
+        raise ApiError("not_supported", "the image-fix pipeline can't be the default generation model", 409)
     set_setting(db, f"default_model_{m.kind}", model_id)
     return model_dict(model_id, db)
 
