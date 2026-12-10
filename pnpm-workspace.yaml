@@ -2,6 +2,9 @@ packages:
   - apps/*
   - packages/*
 
+overrides:
+  'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+
 # pnpm runs no dependency build scripts unless they are listed here.
 # (Electron 45 has no install script: it downloads its binary on first use, verified against the
 # package's checksums.json.)
