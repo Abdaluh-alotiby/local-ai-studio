@@ -2735,6 +2735,21 @@ export interface components {
             /** Width */
             width: number;
         };
+        /** PixelContinuation */
+        PixelContinuation: {
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "front" | "front-left" | "left" | "back-left" | "back" | "back-right" | "right" | "front-right";
+            /** Frame Id */
+            frame_id: string;
+            /**
+             * Remove Background
+             * @default false
+             */
+            remove_background?: boolean;
+        };
         /** PixelDocument */
         PixelDocument: {
             /** Assets */
@@ -2757,6 +2772,8 @@ export interface components {
         };
         /** PixelJob */
         PixelJob: {
+            /** Anchor Frame Id */
+            anchor_frame_id?: string | null;
             /** Asset Id */
             asset_id: string;
             /** Base Revision */
@@ -2845,6 +2862,7 @@ export interface components {
         PixelQueue: {
             /** Asset Id */
             asset_id: string;
+            continue_from?: components["schemas"]["PixelContinuation"] | null;
             /**
              * Count
              * @default 1

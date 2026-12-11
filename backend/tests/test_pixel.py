@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 from io import BytesIO
+from pathlib import Path
 from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
@@ -12,7 +14,8 @@ from PIL import Image
 
 from studio import accounts, config
 from studio.api.app import create_app
-from studio.db import new_id, session_scope
+from studio.db import Job, new_id, session_scope
+from studio.inference import pixel_runtime
 from studio.jobqueue import finish
 from studio.media import ingest_output
 from studio.pixel import PixelAsset, PixelDocument, PixelFrame, PixelLayer, PixelPoint, export_assets
@@ -143,6 +146,70 @@ def test_approved_native_reference_remains_immutable(client, auth, monkeypatch):
     body["revision"] = 2
     body["document"]["assets"][0]["approved"] = False
     assert client.put(url, headers=headers, json=body).status_code == 409
+
+
+def test_continue_selected_frame_captures_pixels_and_returns_ten_ordered_outputs(client, auth, monkeypatch):
+    headers = auth()
+    monkeypatch.setattr("studio.api.routes_pixel.pixel_ready", lambda *_: True)
+    monkeypatch.setattr(pixel_runtime, "pixel_ready", lambda *_: True)
+    base = "/api/v1/pixel/projects"
+    project = client.post(base, headers=headers, json={"name": "Knight"}).json()
+    url = f"{base}/{project['id']}"
+    knight = asset("Knight", count=2)
+    chosen = knight.frames[1]
+    opaque = Image.new("RGBA", (32, 32), (230, 220, 180, 255))
+    opaque.putpixel((1, 1), (60, 80, 110, 255))
+    chosen.layers[0].rgba = base64.b64encode(opaque.tobytes()).decode()
+    body = {"name": "Knight", "revision": 1, "document": {"assets": [knight.model_dump()]}}
+    assert client.put(url, headers=headers, json=body).status_code == 200
+    request = {"asset_id": knight.id, "model_id": "pixelsprite-animgpt", "motion": "walk",
+               "continue_from": {"frame_id": chosen.id, "direction": "front-right"}}
+    assert client.post(f"{url}/jobs", headers=headers, json=request).status_code == 422
+    assert client.post(f"{url}/jobs", headers=headers, json={**request, "count": 2}).status_code == 422
+    request["continue_from"]["remove_background"] = True
+    queued = client.post(f"{url}/jobs", headers=headers, json=request)
+    assert queued.status_code == 202, queued.text
+    item, = queued.json()["items"]
+    assert item["anchor_frame_id"] == chosen.id and "reference_rgba" not in queued.text
+    job_id = item["job"]["id"]
+
+    body["revision"] = 2
+    body["document"]["assets"][0]["frames"].pop()
+    assert client.put(url, headers=headers, json=body).status_code == 200
+
+    class FinishedProcess:
+        returncode = 0
+
+        async def communicate(self):
+            return b"", b""
+
+    async def simulate_runner(*args, **kwargs):
+        stage = Path(args[-1])
+        params = json.loads((stage / "input.json").read_text("utf-8"))
+        assert params["continue_from_reference"] and params["azimuth"] == 315
+        assert "reference_rgba" not in params
+        with Image.open(stage / "master.png") as ref:
+            assert ref.getpixel((0, 0))[3] == 0
+            assert ref.getpixel((1, 1)) == (60, 80, 110, 255)
+        for i in range(10):
+            image = Image.new("RGBA", (32, 32))
+            image.putpixel((1, 1), (i, 80, 110, 255))
+            image.save(stage / f"frame-{i:03}.png")
+        (stage / "stats.json").write_text("{}", encoding="utf-8")
+        return FinishedProcess()
+
+    monkeypatch.setattr(pixel_runtime.asyncio, "create_subprocess_exec", simulate_runner)
+    with session_scope() as db:
+        job = db.get(Job, job_id)
+        assert job is not None
+        asyncio.run(pixel_runtime.run_pixel_job(config.get_settings(), job))
+    result, = client.get(f"{url}/jobs", headers=headers).json()["items"]
+    assert result["job"]["status"] == "completed"
+    ids = result["job"]["result_media_ids"]
+    assert len(ids) == 10
+    for i, media_id in enumerate(ids):
+        pixels = client.get(f"{url}/jobs/{job_id}/candidates/{media_id}", headers=headers).json()
+        assert base64.b64decode(pixels["rgba"])[(32 + 1) * 4] == i
 
 
 def test_pixel_image_import_preserves_alpha_and_requires_project_access(client, auth):

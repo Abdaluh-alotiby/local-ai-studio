@@ -17,11 +17,27 @@ from studio.api.errors import ApiError
 from studio.api.schemas import ERROR_RESPONSES, JobOut
 from studio.config import get_settings
 from studio.db import Device, Job, Media, Setting, get_setting, new_id, now, set_setting
-from studio.inference.pixel_runtime import CARDINAL_AZIMUTH, MOTIONS, NATIVE_MODELS, pixel_model, pixel_ready
+from studio.inference.pixel_runtime import (
+    CARDINAL_AZIMUTH,
+    CONTINUATION_AZIMUTH,
+    CONTINUATION_FRAMES,
+    MOTIONS,
+    NATIVE_MODELS,
+    pixel_model,
+    pixel_ready,
+)
 from studio.jobqueue import enqueue, job_dict, queue_position, retry
 from studio.media import safe_path
 from studio.model_manager.registry import get_registry
-from studio.pixel import PROJECT_PREFIX, PixelDocument, PixelId, PixelRecord, composite, export_assets, pixel_job_key
+from studio.pixel import (
+    PROJECT_PREFIX,
+    PixelDocument,
+    PixelId,
+    PixelRecord,
+    composite,
+    export_assets,
+    pixel_job_key,
+)
 
 router = APIRouter(prefix="/api/v1/pixel", tags=["pixel"], responses=ERROR_RESPONSES)
 
@@ -50,6 +66,12 @@ class PixelSave(PixelName):
     document: PixelDocument
 
 
+class PixelContinuation(PixelRecord):
+    frame_id: PixelId
+    direction: Literal["front", "front-left", "left", "back-left", "back", "back-right", "right", "front-right"]
+    remove_background: bool = False
+
+
 class PixelQueue(PixelRecord):
     asset_id: PixelId
     model_id: str = Field(max_length=64)
@@ -57,6 +79,7 @@ class PixelQueue(PixelRecord):
     count: int = Field(default=1, ge=1, le=4)
     reference_ids: list[PixelId] = Field(default_factory=list, max_length=10)
     motion: Literal["view", "walk", "punch"] | None = None
+    continue_from: PixelContinuation | None = None
 
 
 class PixelJob(PixelRecord):
@@ -65,6 +88,7 @@ class PixelJob(PixelRecord):
     width: int
     height: int
     style_used: str
+    anchor_frame_id: PixelId | None = None
     job: JobOut
 
 
@@ -106,7 +130,7 @@ def _project(db: Session, project_id: str) -> PixelProject:
 
 
 def _job_output(db: Session, job: Job, context: dict[str, Any]) -> dict:
-    return {**{key: value for key, value in context.items() if key != "job_id"},
+    return {**{key: value for key, value in context.items() if key not in {"job_id", "reference_rgba"}},
             "job": job_dict(job, queue_position(db, job))}
 
 
@@ -193,7 +217,11 @@ def project_generate(project_id: PixelId, body: PixelQueue, db: Session = Depend
     ) if part)
     prompt = f"{body.prompt.strip()}. Pixel art {asset.kind}. {style}"[:3900]
     native = pixel_model(body.model_id) if body.model_id in NATIVE_MODELS else None
+    continuation = body.continue_from
+    if continuation and (body.model_id != "pixelsprite-animgpt" or body.count != 1):
+        raise ApiError("invalid_parameters", "Frame continuation needs one AnimGPT walk or punch request", 422)
     job_context: dict[str, Any] = {"project_id": project_id}
+    continuation_info: dict[str, Any] = {}
     params: dict[str, Any] = {"prompt": prompt}
     if native is None:
         if not body.prompt.strip() or body.motion is not None:
@@ -210,7 +238,29 @@ def project_generate(project_id: PixelId, body: PixelQueue, db: Session = Depend
         if asset.width != asset.height or asset.width not in (16, 32):
             raise ApiError("invalid_input", "Native generation requires a 16 × 16 or 32 × 32 canvas", 422)
         params["size"] = asset.width
-        if NATIVE_MODELS[body.model_id] == "anim":
+        if continuation:
+            motion = body.motion
+            if motion not in ("walk", "punch"):
+                raise ApiError("invalid_parameters", "Choose a walk or punch motion to continue the frame", 422)
+            anchor = next((f for f in asset.frames if f.id == continuation.frame_id), None)
+            if anchor is None or asset.approved or asset.kind not in ("character", "view", "animation"):
+                raise ApiError("invalid_input", "Select a frame in an editable character, view, or animation", 422)
+            if len(asset.frames) + CONTINUATION_FRAMES > 48:
+                raise ApiError("invalid_input", "The timeline needs room for 10 more frames (48 maximum)", 422)
+            pixels = composite(asset, anchor)
+            if continuation.remove_background and pixels.getchannel("A").getextrema()[0] >= 128:
+                ImageDraw.floodfill(pixels, (0, 0), (0, 0, 0, 0), thresh=32)
+            lo, hi = pixels.getchannel("A").getextrema()
+            if lo >= 128 or hi < 128:
+                raise ApiError("invalid_input", "Use a visible sprite with transparency or remove its background", 422)
+            direction = continuation.direction
+            params.update(azimuth=CONTINUATION_AZIMUTH[direction], motion=MOTIONS[motion],
+                          prompt=f"Humanoid {motion} facing {direction}")
+            style = f"Selected frame of {asset.name}, {CONTINUATION_FRAMES} new frames"
+            job_context["continuation"] = True
+            continuation_info = {"anchor_frame_id": anchor.id,
+                                 "reference_rgba": base64.b64encode(pixels.tobytes()).decode("ascii")}
+        elif NATIVE_MODELS[body.model_id] == "anim":
             motion = body.motion
             if motion is None or not asset.direction or asset.kind != ("view" if motion == "view" else "animation"):
                 raise ApiError("invalid_input", "Choose a facing direction and a supported action", 422)
@@ -237,7 +287,7 @@ def project_generate(project_id: PixelId, body: PixelQueue, db: Session = Depend
         elif body.motion is not None or not body.prompt.strip():
             raise ApiError("invalid_parameters", "Canvas v2 accepts a written sprite description", 422)
     context = {"asset_id": asset.id, "base_revision": project.revision, "width": asset.width,
-               "height": asset.height, "style_used": style}
+               "height": asset.height, "style_used": style, **continuation_info}
     items = []
     for _ in range(body.count):
         job, _ = enqueue(db, device_id=dev.id, task="text_to_image", model_id=body.model_id,

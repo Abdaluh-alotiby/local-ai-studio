@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { isTerminal } from '@las/core';
-import type { PixelAsset, PixelJob } from '@las/types';
+import type { PixelAsset, PixelJob, PixelQueue } from '@las/types';
 
 import { errorText } from '../i18n';
 import { api, qk, queryClient, toast, useStudio } from '../lib';
@@ -9,15 +9,19 @@ import { Button } from '../ui';
 import type { Doc } from './raster';
 
 export const pixelJobKey = (id: string) => ['pixel-jobs', id] as const;
+type Facing = NonNullable<PixelQueue['continue_from']>['direction'];
+const referenceFacings: Facing[] = ['front', 'front-left', 'left', 'back-left', 'back', 'back-right', 'right', 'front-right'];
 
-export default function Generation({ project, document, asset, flush, review }: {
-  project: string; document: Doc; asset: PixelAsset; flush: () => Promise<void>;
+export default function Generation({ project, document, asset, frameId, flush, review }: {
+  project: string; document: Doc; asset: PixelAsset; frameId?: string; flush: () => Promise<void>;
   review: (item: PixelJob, media: string) => Promise<void>;
 }) {
   const [model, setModel] = useState('');
   const [prompt, setPrompt] = useState('');
   const [count, setCount] = useState(2);
   const [motion, setMotion] = useState<'walk' | 'punch'>('walk');
+  const [facing, setFacing] = useState<Facing | null>(null);
+  const [removeBackground, setRemoveBackground] = useState(true);
   const [refs, setRefs] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const go = useStudio((s) => s.go);
@@ -39,13 +43,20 @@ export default function Generation({ project, document, asset, flush, review }: 
   const canQueue = !!selected && (!native || (nativeSize && installed))
     && (animation ? !!asset.direction && !!approvedMaster : !!prompt.trim());
   const selectedRefs = document.theme.references.filter((item) => refs.includes(item.asset_id));
+  const direction = facing ?? asset.direction ?? 'right';
+  const canContinue = nativeSize && !asset.approved && (asset.kind === 'character' || anim);
+  const frameNumber = asset.frames.findIndex((frame) => frame.id === frameId) + 1;
+  const roomForContinuation = asset.frames.length <= 38;
 
-  async function queue() {
-    if (!canQueue) return;
+  async function queue(continueFrame?: string) {
+    if (busy || (continueFrame ? !canContinue || !roomForContinuation || !runtime.data?.anim_installed : !canQueue)) return;
     setBusy(true);
     try {
       await flush();
-      const result = await api.generatePixel(project, { asset_id: asset.id, model_id: selected,
+      const result = await api.generatePixel(project, continueFrame ? {
+        asset_id: asset.id, model_id: 'pixelsprite-animgpt', motion,
+        continue_from: { frame_id: continueFrame, direction, remove_background: removeBackground },
+      } : { asset_id: asset.id, model_id: selected,
         prompt: animation ? '' : prompt.trim(), count: animation ? 1 : count,
         motion: animation ? asset.kind === 'view' ? 'view' : motion : null,
         reference_ids: animation ? [] : selectedRefs.map((item) => item.asset_id) });
@@ -66,6 +77,24 @@ export default function Generation({ project, document, asset, flush, review }: 
   }
 
   return <section className="card pixel-generation">
+    {canContinue && <div className="stack">
+      <h2>Continue from frame {frameNumber}</h2>
+      <p className="muted small">AnimGPT uses the selected sprite as its starting pose. Pick its current facing direction.</p>
+      <label>Continuation motion <select value={motion} onChange={(e) => setMotion(e.target.value === 'punch' ? 'punch' : 'walk')}>
+        <option value="walk">Walk</option><option value="punch">Punch</option>
+      </select></label>
+      <label>Reference facing <select value={direction} onChange={(e) =>
+        setFacing(referenceFacings.find((value) => value === e.target.value) ?? null)}>
+        {referenceFacings.map((value) => <option key={value} value={value}>{value.replace('-', ' ')}</option>)}
+      </select></label>
+      <label><span><input type="checkbox" checked={removeBackground} onChange={(e) =>
+        setRemoveBackground(e.target.checked)} /> Remove flat background from model reference</span></label>
+      <Button small variant="primary" disabled={!frameId || !roomForContinuation || !runtime.data?.anim_installed}
+        loading={busy} onClick={() => void queue(frameId)}>Generate 10 more frames</Button>
+      {runtime.data?.anim_installed === false && <p className="muted small">Install AnimGPT on the Studio PC to enable frame generation.</p>}
+      {runtime.error && <p className="error small" role="alert">{errorText(runtime.error)}</p>}
+      {!roomForContinuation && <p className="muted small">Leave room for 10 frames in the 48-frame timeline.</p>}
+    </div>}
     <h2>Generate candidates</h2>
     <label>Image model <select aria-label="Image model" value={selected} onChange={(e) => setModel(e.target.value)}>
       {!nativeSize && !ready.length && <option value="">No installed image models</option>}
@@ -111,10 +140,10 @@ export default function Generation({ project, document, asset, flush, review }: 
         <strong>{target?.name ?? 'Former asset'} · {item.job.status.replaceAll('_', ' ')}</strong>
         {item.style_used && <p className="muted small">{item.style_used}</p>}
         {item.job.error && <p className="error small">{item.job.error.message}</p>}
-        {item.job.status === 'completed' && outputs.map((media, i) =>
+        {item.job.status === 'completed' && !item.anchor_frame_id && outputs.map((media, i) =>
           <Button key={media} small onClick={() => void review(item, media)}>Review candidate {i + 1}</Button>)}
         {item.job.model_id === 'pixelsprite-animgpt' && item.job.status === 'completed' && outputs.length > 1 &&
-          <Button small onClick={() => void review(item, '')}>Review sequence</Button>}
+          <Button small onClick={() => void review(item, '')}>{item.anchor_frame_id ? 'Review 10 new frames' : 'Review sequence'}</Button>}
         {['failed', 'cancelled', 'interrupted'].includes(item.job.status) &&
           <Button small onClick={() => void retry(item)}>Retry</Button>}
       </div>;

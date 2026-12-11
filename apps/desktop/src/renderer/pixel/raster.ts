@@ -1,9 +1,17 @@
-import type { PixelFrame, PixelLayer } from '@las/types';
-import { decode, encode, flood, newLayer, transparent } from '@las/core';
+import type { PixelAsset, PixelFrame, PixelLayer } from '@las/types';
+import { decode, encode, flood, newFrame, newLayer, transparent } from '@las/core';
 
 export { applyRegion, colorBytes, colorHex, decode, directions, drawLine, encode, flood, id, inside, kinds,
   newAsset, newFrame, newLayer, normalize, transparent } from '@las/core';
 export type { AssetKind, Color, Direction, Doc, Point, Rect, Scene } from '@las/core';
+
+export function insertGeneratedFrames(asset: PixelAsset, anchorId: string, layers: PixelLayer[]): PixelAsset | null {
+  const index = asset.frames.findIndex((frame) => frame.id === anchorId);
+  const anchor = asset.frames[index];
+  if (asset.approved || !anchor || !layers.length || asset.frames.length + layers.length > 48) return null;
+  const inserted = layers.map((layer) => ({ ...newFrame([layer]), duration_ms: anchor.duration_ms }));
+  return { ...asset, frames: [...asset.frames.slice(0, index + 1), ...inserted, ...asset.frames.slice(index + 1)] };
+}
 
 export function canvasImage(canvas: HTMLCanvasElement, width: number, height: number, layers: PixelLayer[]) {
   if (canvas.width !== width) canvas.width = width;

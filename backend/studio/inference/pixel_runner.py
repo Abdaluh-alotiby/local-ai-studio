@@ -12,6 +12,8 @@ CANVAS_REPO = "ihor-umanets/pixelsprite-canvas-v2"
 ANIM_REPO = "ihor-umanets/pixelsprite-animgpt"
 ANIM_FILES = ("model.safetensors", "config.json", "code/anim_model.py", "code/pixelsprite_model.py", "code/palette.npy")
 CANVAS_FILES = ("model.safetensors", "config.json", "palette.json")
+ANIMATION_CYCLE_FRAMES = 8
+CONTINUATION_FRAMES = 10
 
 
 def install(root: Path, selection: str) -> None:
@@ -100,18 +102,26 @@ def animate(root: Path, job: dict, stage: Path, device: str) -> None:
     allowed = torch.zeros(1, 1025, dtype=torch.bool, device=device)
     allowed[0, ref[0].unique()] = True
     allowed[0, transparent] = True
+    continuation = job.get("continue_from_reference", False)
     cond = dict(kind=tensor(KINDS.index("human")), action=tensor(ACTIONS.index("view")),
-                az=tensor(AZIMUTHS.index(job["azimuth"])), el=tensor(0), frame=tensor(0), nfr=tensor(1), refk=tensor(0))
+                az=tensor(AZIMUTHS.index(job["azimuth"])), el=tensor(0), frame=tensor(0), nfr=tensor(1),
+                refk=tensor(1 if continuation else 0))
     approved = stage / "approved-view.png"
-    with torch.inference_mode():
-        view = tokenize(approved) if approved.exists() and action != "view" else model.sample(
-            size, cond, ref, ref, temperature=0.8, allowed=allowed)
+    # The published sampler stores its CUDA attention cache in bfloat16.
+    with torch.inference_mode(), torch.autocast(device_type=device, dtype=torch.bfloat16, enabled=device == "cuda"):
+        if continuation:
+            view = ref
+        elif approved.exists() and action != "view":
+            view = tokenize(approved)
+        else:
+            view = model.sample(size, cond, ref, ref, temperature=0.8, allowed=allowed)
         if action == "view":
             save(view, 0)
             return
-        cond.update(action=tensor(ACTIONS.index(action)), nfr=tensor(8))
+        num_frames = CONTINUATION_FRAMES if continuation else ANIMATION_CYCLE_FRAMES
+        cond.update(action=tensor(ACTIONS.index(action)), nfr=tensor(num_frames))
         previous = view
-        for i in range(8):
+        for i in range(num_frames):
             cond["frame"] = tensor(i)
             previous = model.sample(size, cond, ref, previous, temperature=0.8, allowed=allowed)
             save(previous, i)

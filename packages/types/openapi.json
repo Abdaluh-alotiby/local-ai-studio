@@ -3616,6 +3616,41 @@
         "title": "PixelCandidate",
         "type": "object"
       },
+      "PixelContinuation": {
+        "additionalProperties": false,
+        "properties": {
+          "direction": {
+            "enum": [
+              "front",
+              "front-left",
+              "left",
+              "back-left",
+              "back",
+              "back-right",
+              "right",
+              "front-right"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "frame_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Frame Id",
+            "type": "string"
+          },
+          "remove_background": {
+            "default": false,
+            "title": "Remove Background",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "frame_id",
+          "direction"
+        ],
+        "title": "PixelContinuation",
+        "type": "object"
+      },
       "PixelDocument": {
         "additionalProperties": false,
         "properties": {
@@ -3693,6 +3728,18 @@
       "PixelJob": {
         "additionalProperties": false,
         "properties": {
+          "anchor_frame_id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Frame Id"
+          },
           "asset_id": {
             "pattern": "^[0-9a-f]{32}$",
             "title": "Asset Id",
@@ -3967,6 +4014,16 @@
             "pattern": "^[0-9a-f]{32}$",
             "title": "Asset Id",
             "type": "string"
+          },
+          "continue_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PixelContinuation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "count": {
             "default": 1,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyRegion, decode, drawLine, encode, flood, newLayer } from '../src/renderer/pixel/raster';
+import { applyRegion, decode, drawLine, encode, flood, insertGeneratedFrames, newAsset, newFrame, newLayer } from
+  '../src/renderer/pixel/raster';
 
 describe('pixel editing', () => {
   it('applies a candidate only inside the selected rectangle, including transparency', () => {
@@ -35,5 +36,21 @@ describe('pixel editing', () => {
     const points: Array<[number, number]> = [];
     drawLine({ x: 4, y: 2 }, { x: 0, y: 0 }, ({ x, y }) => points.push([x, y]));
     expect(points).toEqual([[4, 2], [3, 1], [2, 1], [1, 0], [0, 0]]);
+  });
+
+  it('inserts ten generated frames after the reference and preserves the original timeline', () => {
+    const asset = newAsset('Knight', 'character', 32, 32);
+    const anchor = { ...newFrame(), duration_ms: 125 };
+    const later = newFrame();
+    asset.frames = [anchor, later];
+    const layers = Array.from({ length: 10 }, (_, index) => newLayer(`Generated ${index + 1}`));
+    const updated = insertGeneratedFrames(asset, anchor.id, layers);
+    expect(updated?.frames[0]).toBe(anchor);
+    expect(updated?.frames[11]).toBe(later);
+    expect(updated?.frames.slice(1, 11).map((frame) => frame.layers[0])).toEqual(layers);
+    expect(updated?.frames.slice(1, 11).map((frame) => frame.duration_ms)).toEqual(Array(10).fill(125));
+    expect(asset.frames).toEqual([anchor, later]);
+    expect(insertGeneratedFrames(asset, 'missing-frame', layers)).toBeNull();
+    expect(insertGeneratedFrames({ ...asset, approved: true }, anchor.id, layers)).toBeNull();
   });
 });

@@ -10,7 +10,8 @@ import Editor, { PixelCanvas } from '../pixel/Editor';
 import Generation, { pixelJobKey } from '../pixel/Generation';
 import SceneEditor from '../pixel/Scene';
 import {
-  applyRegion, directions, id, importPixels, kinds, newAsset, newFrame, newLayer, normalize, type AssetKind, type Doc, type Rect,
+  applyRegion, directions, id, importPixels, insertGeneratedFrames, kinds, newAsset, newFrame, newLayer, normalize,
+  type AssetKind, type Doc, type Rect,
 } from '../pixel/raster';
 import '../pixel/pixel.css';
 
@@ -24,7 +25,7 @@ const formText = (form: FormData, key: string) => String(form.get(key) ?? '').tr
 
 type Candidate = {
   label: string; asset: string; width: number; height: number; layer: PixelLayer;
-  media?: string[]; revision?: number; sequence?: PixelLayer[]; motion?: string;
+  media?: string[]; revision?: number; sequence?: PixelLayer[]; motion?: string; anchor?: string;
 };
 
 export default function PixelArt() {
@@ -272,17 +273,27 @@ export default function PixelArt() {
       setCandidateFrame(0);
       setCandidate({ ...raster, asset: item.asset_id, label: media ? 'Generated candidate' : 'Generated sequence',
         layer: first, sequence: media ? undefined : sequence, media: outputs, revision: item.base_revision,
+        anchor: item.anchor_frame_id ?? undefined,
         motion: item.job.params.motion === 2 ? 'punch' : item.job.params.motion === 1 ? 'walk' : undefined });
     } catch (e) { setProblem(errorText(e)); }
   }
 
-  function finishCandidate(mode: 'discard' | 'new' | 'frame' | 'layer' | 'replace' | 'region' | 'sequence') {
+  function finishCandidate(mode: 'discard' | 'new' | 'frame' | 'layer' | 'replace' | 'region' | 'sequence' | 'continue') {
     if (!doc || !candidate) return;
     const dismissed = [...new Set([...doc.dismissed, ...(candidate.media ?? [])])];
     const picked = candidate.sequence?.[candidateFrame] ?? candidate.layer;
     const target = doc.assets.find((a) => a.id === candidate.asset);
     let assets = doc.assets, selected = doc.selected_asset_id;
-    if (mode === 'new') {
+    if (mode === 'continue') {
+      if (!target || !candidate.anchor || !candidate.sequence) return;
+      const continued = insertGeneratedFrames(target, candidate.anchor, candidate.sequence);
+      if (!continued) {
+        setProblem('The reference frame is unavailable or the timeline has fewer than 10 open slots.');
+        return;
+      }
+      assets = assets.map((item) => item.id === target.id ? continued : item);
+      setFrameId(candidate.anchor);
+    } else if (mode === 'new') {
       const copy = newAsset(`${(target?.name ?? 'Sprite').slice(0, 85)} candidate`, target?.kind ?? 'prop',
         candidate.width, candidate.height);
       copy.frames = (candidate.sequence ?? [picked]).map((pixels) => newFrame([pixels]));
@@ -439,15 +450,19 @@ export default function PixelArt() {
                 Frame {i + 1}</Button>)}</div>}
               <div className="pixel-controls">
                 <Button small onClick={() => finishCandidate('discard')}>Discard</Button>
-                <Button small variant="primary" onClick={() => finishCandidate('new')}>Save as new asset</Button>
-                <Button small disabled={!editableCandidate || asset.frames.length >= 48} onClick={() => finishCandidate('frame')}>Insert as frame</Button>
-                <Button small disabled={!editableCandidate || !frame || frame.layers.length >= 12}
-                  onClick={() => finishCandidate('layer')}>Insert as layer</Button>
-                <Button small disabled={!editableCandidate} onClick={() => finishCandidate('replace')}>Replace frame</Button>
-                {candidate.sequence && <Button small disabled={!editableCandidate}
-                  onClick={() => finishCandidate('sequence')}>Replace this sequence</Button>}
-                <Button small disabled={!editableCandidate || !selection}
-                  onClick={() => finishCandidate('region')}>Apply inside selection</Button>
+                {candidate.anchor ? <Button small variant="primary" disabled={!editableCandidate}
+                  onClick={() => finishCandidate('continue')}>Insert 10 frames after reference</Button> : <>
+                  <Button small variant="primary" onClick={() => finishCandidate('new')}>Save as new asset</Button>
+                  <Button small disabled={!editableCandidate || asset.frames.length >= 48}
+                    onClick={() => finishCandidate('frame')}>Insert as frame</Button>
+                  <Button small disabled={!editableCandidate || !frame || frame.layers.length >= 12}
+                    onClick={() => finishCandidate('layer')}>Insert as layer</Button>
+                  <Button small disabled={!editableCandidate} onClick={() => finishCandidate('replace')}>Replace frame</Button>
+                  {candidate.sequence && <Button small disabled={!editableCandidate}
+                    onClick={() => finishCandidate('sequence')}>Replace this sequence</Button>}
+                  <Button small disabled={!editableCandidate || !selection}
+                    onClick={() => finishCandidate('region')}>Apply inside selection</Button>
+                </>}
               </div>
             </section>}
           </>}
@@ -472,7 +487,8 @@ export default function PixelArt() {
           <Button small onClick={() => save({ ...doc, theme: { ...doc.theme,
             references: doc.theme.references.filter((r) => r.asset_id !== ref.asset_id) } })}>Unpin</Button>
         </section>)}
-        {asset && <Generation key={asset.id} project={project.id} asset={asset} document={doc} flush={flush} review={review} />}
+        {asset && <Generation key={asset.id} project={project.id} asset={asset} frameId={frame?.id}
+          document={doc} flush={flush} review={review} />}
       </aside>}
     </div>
   </div>;
