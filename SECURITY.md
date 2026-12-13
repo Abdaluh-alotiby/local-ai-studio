@@ -1,30 +1,29 @@
-# Security
+# Security policy
 
-Local AI Studio runs on your own PC and serves your own devices. It has no cloud component, no
-accounts and no telemetry. This page describes what it protects and how.
+Local AI Studio runs generation on your PC. It supports device pairing and optional free email accounts. The model downloader uses external model repositories, and email verification uses the SMTP service configured by the operator.
 
-## Threat model
+## Versions
 
-| Threat | Mitigation |
-|---|---|
-| Someone else on your Wi-Fi uses your GPU or reads your media | Every API call except `/health` needs a bearer token. Tokens are issued only by pairing with a single-use, 5-minute code shown on the PC's screen. Pairing attempts are rate-limited, and each code locks after 5 failures. |
-| A stolen phone | Revoke the device in the app (Settings → Devices) or with `POST /auth/revoke`. Access tokens expire after 1 hour, and refresh tokens rotate on every use. |
-| Token theft from the database | Tokens and pairing codes are stored only as SHA-256 hashes. |
-| Remote code execution through workflows | Clients can't send ComfyUI graphs, node names, file paths, URLs or code. The server builds every graph from its own templates with typed parameter bindings. |
-| Malicious model files | Models come only from the pinned registry (exact Hugging Face revision) and are verified by SHA-256. Only `.safetensors` files are accepted; pickle formats (`.ckpt`, `.pt`, `.pth`, `.bin`) are refused. |
-| Malicious uploads | Uploads are checked by content type, size (40 MB) and pixel count. They're decoded with Pillow and re-encoded to PNG, so metadata and any embedded payload are dropped. |
-| Path traversal | Every file served goes through `safe_path()`, which refuses anything outside the media root. |
-| ComfyUI exposed to the network | ComfyUI binds to `127.0.0.1` only, and `doctor.ps1` verifies this. Only the gateway is reachable from the LAN. |
-| Exposure to the internet | Don't port-forward 8420. Use Tailscale for access away from home. |
-| Secrets in logs | Log output returned by the API is redacted: bearer tokens, and values after `token`, `authorization`, `password`, `secret` or `hf_` keys, plus Hugging Face tokens. |
-| Secrets in git | `.gitignore` excludes `.env`, keys, keystores, provisioning profiles, the database, media and model weights. CI never receives Apple credentials: the iOS build is unsigned. |
+Test on the [latest published release or prerelease](https://github.com/Abdaluh-alotiby/local-ai-studio/releases) when possible. Include the exact tag or commit in your report. The current prerelease line is **0.9.x**.
 
-## Not in scope
+## Reporting vulnerabilities
 
-- TLS on the LAN. Traffic on your home network is plain HTTP. Tailscale encrypts traffic between
-  devices (WireGuard). If you need TLS on the LAN, put a reverse proxy in front of the gateway.
-- Multiple users with different permissions. Every paired device has full access.
+If GitHub shows **Report a vulnerability**, use the private form on the [repository advisories page](https://github.com/Abdaluh-alotiby/local-ai-studio/security/advisories). If the form is unavailable, contact the maintainer privately. To request a private channel, [open a repository issue](https://github.com/Abdaluh-alotiby/local-ai-studio/issues/new) titled **Private security contact requested** and leave out the vulnerability details.
 
-## Reporting a vulnerability
+In the private report, include the affected component and version, the access mode in use, a short description of what happened, and the impact you observed. Use test accounts and sample media where possible. Remove credentials, verification codes, private prompts and media, and account data from any logs or attachments. Coordinate disclosure with the maintainer before sharing details publicly.
 
-Please open a private security advisory on the GitHub repository instead of a public issue.
+## Access and data boundaries
+
+| Mode | Access and storage |
+| --- | --- |
+| Device pairing | A short-lived pairing code authorizes a device. Paired devices share the studio's queue, gallery, and settings. Revoke a lost or retired device in **Settings → Devices**. |
+| Free email accounts (`LAS_ACCOUNT_MODE=true`) | Registration requires an email verification code. Authenticated sessions scope jobs and private media to the account's database and storage. Review of flagged content requires the reviewer role and is audited. |
+
+Account isolation applies at the gateway and worker. The PC operator and anyone with equivalent filesystem access can access local storage and backups. See [Account architecture](docs/ACCOUNT_ARCHITECTURE.md).
+
+## Running the studio safely
+
+- Keep ComfyUI on loopback. For remote access, use a private network such as Tailscale. Avoid forwarding the gateway's port `8420` to the internet.
+- Device pairing can use HTTP on a trusted LAN. Email account mode requires HTTPS for direct requests from outside loopback. If you terminate TLS in a reverse proxy, restrict access to the HTTP upstream.
+- The standard model downloader verifies registry hashes for model files. Install custom ComfyUI nodes and external model runtime code only from sources you trust. They execute on the Studio PC.
+- Keep `.env`, SMTP credentials, Hugging Face tokens, signing keys, and local databases and backups out of commits and issue attachments.
