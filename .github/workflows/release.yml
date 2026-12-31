@@ -1,12 +1,17 @@
 name: Release
 
-# Push a tag like v0.8.0, or v0.8.0-beta.1 for a pre-release (or run this workflow manually *from a tag*). Every build and test must pass;
-# only then is the GitHub Release created, so a release never carries an unvalidated artifact.
+# Push a version tag for a full release. Dispatch from main with a new beta tag
+# to publish the Windows and iOS clients without bundling the Python backend.
 
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      client_prerelease_tag:
+        description: New beta tag for a Windows and iOS prerelease dispatched from main
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -23,14 +28,34 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
       base: ${{ steps.v.outputs.base }}
+      tag: ${{ steps.v.outputs.tag }}
+      clients_only: ${{ steps.v.outputs.clients_only }}
     steps:
       - uses: actions/checkout@v5
       - id: v
+        env:
+          CLIENT_TAG: ${{ inputs.client_prerelease_tag }}
         run: |
-          if [ "${{ github.ref_type }}" != "tag" ]; then
-            echo "::error::Run the release from a tag (v1.2.3), not from a branch."; exit 1
+          if [[ -n "$CLIENT_TAG" ]]; then
+            if [[ "$GITHUB_REF" != "refs/heads/main" || ! "$CLIENT_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]; then
+              echo "::error::Dispatch a client prerelease from main with a beta tag such as v1.2.3-beta.1."
+              exit 1
+            fi
+            EXISTING="$(git ls-remote --refs origin "refs/tags/$CLIENT_TAG")"
+            if [[ -n "$EXISTING" ]]; then
+              echo "::error::The client prerelease tag must be new."
+              exit 1
+            fi
+            RELEASE_TAG="$CLIENT_TAG"
+            CLIENTS_ONLY=true
+          elif [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            RELEASE_TAG="$GITHUB_REF_NAME"
+            CLIENTS_ONLY=false
+          else
+            echo "::error::Run a full release from a version tag."
+            exit 1
           fi
-          TAG="${GITHUB_REF_NAME#v}"
+          TAG="${RELEASE_TAG#v}"
           # A pre-release tag (v0.8.0-beta.1) ships files versioned 0.8.0: iOS and Android need numeric versions.
           BASE="${TAG%%-*}"
           python3 - "$BASE" <<'PY'
@@ -51,6 +76,8 @@ jobs:
           PY
           echo "version=$TAG" >> "$GITHUB_OUTPUT"
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "clients_only=$CLIENTS_ONLY" >> "$GITHUB_OUTPUT"
           case "$TAG" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT";; *) echo "prerelease=false" >> "$GITHUB_OUTPUT";; esac
 
   backend:
@@ -60,13 +87,16 @@ jobs:
   js:
     needs: version
     uses: ./.github/workflows/mobile-tests.yml
+    with:
+      clients_only: ${{ needs.version.outputs.clients_only == 'true' }}
 
   ios:
     needs: [backend, js]
     uses: ./.github/workflows/build-ios.yml
 
   android:
-    needs: [backend, js]
+    needs: [version, backend, js]
+    if: ${{ needs.version.outputs.clients_only != 'true' }}
     uses: ./.github/workflows/build-android.yml
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -83,6 +113,10 @@ jobs:
 
   publish:
     needs: [version, ios, android, desktop]
+    if: >-
+      ${{ !cancelled() && needs.version.result == 'success' && needs.ios.result == 'success'
+          && needs.desktop.result == 'success'
+          && (needs.version.outputs.clients_only == 'true' || needs.android.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -98,20 +132,28 @@ jobs:
           mkdir -p release
           # Re-verify the per-build checksums before trusting the files.
           (cd artifacts/ios-ipa && sha256sum -c LocalAIStudio.ipa.sha256)
-          (cd artifacts/android-apk && sha256sum -c LocalAIStudio.apk.sha256)
           cp artifacts/ios-ipa/LocalAIStudio.ipa release/
-          cp artifacts/android-apk/LocalAIStudio.apk release/
           (cd artifacts/desktop-installer && sha256sum -c desktop.sha256)
           cp artifacts/desktop-installer/LocalAIStudio-Setup-*.exe artifacts/desktop-installer/LocalAIStudio-*-win-x64.zip release/
+
+      - name: Assemble Android and backend files
+        if: ${{ needs.version.outputs.clients_only != 'true' }}
+        run: |
+          (cd artifacts/android-apk && sha256sum -c LocalAIStudio.apk.sha256)
+          cp artifacts/android-apk/LocalAIStudio.apk release/
           # Backend bundle straight from the tagged commit: code, scripts, registry and workflow templates only.
           # Never includes data/, model weights, media, the database or secrets (all git-ignored anyway).
           git archive --format=zip -o release/LocalAIStudio-Backend.zip "$GITHUB_SHA" \
             backend scripts models workflows docs .env.example README.md LICENSE SECURITY.md
-          (cd release && sha256sum LocalAIStudio.ipa LocalAIStudio.apk LocalAIStudio-Backend.zip LocalAIStudio-Setup-*.exe LocalAIStudio-*-win-x64.zip > SHA256SUMS.txt)
+
+      - name: Write checksums
+        run: |
+          (cd release && sha256sum LocalAIStudio* > SHA256SUMS.txt)
           cat release/SHA256SUMS.txt
           ls -l release
 
       - name: Write release notes
+        if: ${{ needs.version.outputs.clients_only != 'true' }}
         env:
           VERSION: ${{ needs.version.outputs.version }}
           BASE: ${{ needs.version.outputs.base }}
@@ -133,7 +175,7 @@ jobs:
           else
             EXE_NOTE="**Unsigned**: Windows SmartScreen warns on first run. Choose *More info → Run anyway* after checking the SHA-256 (docs/DESKTOP.md)."
           fi
-          cat > release/NOTES.md <<EOF
+          cat > RELEASE_NOTES.md <<EOF
           ## Local AI Studio ${VERSION}
 
           ${BETA_NOTE}
@@ -159,20 +201,41 @@ jobs:
 
           Full guide: docs/WINDOWS_SETUP.md. Measured speeds on an RTX 5080: docs/BENCHMARKS.md.
           EOF
-          cat release/NOTES.md
+          cat RELEASE_NOTES.md
+
+      - name: Write client prerelease notes
+        if: ${{ needs.version.outputs.clients_only == 'true' }}
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          BASE: ${{ needs.version.outputs.base }}
+        run: |
+          cat > RELEASE_NOTES.md <<EOF
+          ## Local AI Studio ${VERSION}
+
+          **The Dreamer / الحالم** uses the existing Qwen3-VL 8B Instruct Heretic 1.3.0 model for
+          local chat on Windows and iPhone. Enable it in **Settings**, open **The Dreamer**,
+          and press **Load** each time you open it. You can chat normally in English or Arabic
+          and attach a photo to ask about it.
+
+          Use **Make image**, **Make video**, **/image**, or **/video** when you want to generate media.
+
+          - **LocalAIStudio-Setup-${BASE}.exe** is the Windows installer.
+          - **LocalAIStudio-${BASE}-win-x64.zip** is the portable Windows app.
+          - **LocalAIStudio.ipa** is the unsigned iPhone build. Sign it before installing it.
+          - **SHA256SUMS.txt** verifies the downloads.
+
+          These clients require a compatible 9.2.0 Studio server. The Python backend bundle is
+          held pending a fix for [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+          and a passing dependency audit.
+          EOF
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: Local AI Studio ${{ needs.version.outputs.version }}
-          body_path: release/NOTES.md
+          body_path: RELEASE_NOTES.md
           generate_release_notes: true
           prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
           fail_on_unmatched_files: true
-          files: |
-            release/LocalAIStudio.ipa
-            release/LocalAIStudio.apk
-            release/LocalAIStudio-Backend.zip
-            release/LocalAIStudio-Setup-*.exe
-            release/LocalAIStudio-*-win-x64.zip
-            release/SHA256SUMS.txt
+          files: release/*
