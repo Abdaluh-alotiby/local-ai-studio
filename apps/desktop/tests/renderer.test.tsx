@@ -7,6 +7,7 @@ import type { Job } from '@las/types';
 import { JobCard } from '../src/renderer/components';
 import { ar, en, setupI18n } from '../src/renderer/i18n';
 import { confirmDialog, useStudio } from '../src/renderer/lib';
+import Dreamer from '../src/renderer/screens/Dreamer';
 import { Dialogs, Progress } from '../src/renderer/ui';
 
 function keys(o: object, prefix = ''): string[] {
@@ -42,6 +43,30 @@ describe('i18n', () => {
     expect(document.documentElement.dir).toBe('rtl');
     await changeLanguage('en');
     expect(document.documentElement.dir).toBe('ltr');
+  });
+});
+
+describe('The Dreamer', () => {
+  it('only loads on click and shows a separate composer with explicit media controls', async () => {
+    const warmup = job({ id: 'load1', task: 'dreamer_load', status: 'completed' });
+    const calls: string[] = [];
+    vi.stubGlobal('las', {
+      api: async (method: string) => {
+        calls.push(method);
+        return { ok: true, data: method === 'loadDreamer' ? { job: warmup } : warmup };
+      },
+    });
+    const first = render(<Dreamer />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(calls).toEqual([]);
+    await act(async () => { screen.getByRole('button', { name: 'Load' }).click(); });
+    expect(calls).toEqual(['loadDreamer', 'dreamerJob']);
+    expect(screen.getByRole('textbox', { name: 'Message The Dreamer' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Make image' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Make video' })).toBeTruthy();
+    first.unmount();
+    render(<Dreamer />);
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });
 

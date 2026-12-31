@@ -156,6 +156,8 @@ export default function Settings() {
         <Card style={{ paddingVertical: 4 }}>
           <SwitchRow title={t('settings.notifications')} value={prefs.notifyOnComplete} onChange={(v) => prefs.set({ notifyOnComplete: v })} />
           <Divider />
+          <SwitchRow title={t('dreamer.title')} value={prefs.dreamerEnabled} onChange={(dreamerEnabled) => prefs.set({ dreamerEnabled })} />
+          <Divider />
           <SwitchRow title={t('settings.haptics')} value={prefs.haptics} onChange={(v) => prefs.set({ haptics: v })} />
         </Card>
       </Section>

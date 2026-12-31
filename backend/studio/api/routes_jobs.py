@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import secrets
 from pathlib import Path
 from typing import Any, Literal
@@ -21,7 +22,8 @@ from studio.api.schemas import ERROR_RESPONSES, JobCreated, JobDeleted, JobList,
 from studio.auth import audit
 from studio.config import get_settings
 from studio.db import Device, Film, Job, Media
-from studio.jobqueue import TERMINAL, emit, enqueue, job_dict, queue_position, request_cancel, retry
+from studio.inference.templates import MAX_PROMPT_CHARS
+from studio.jobqueue import DREAMER_TASKS, TERMINAL, emit, enqueue, job_dict, queue_position, request_cancel, retry
 from studio.media import restore, soft_delete
 from studio.model_manager.registry import get_registry
 
@@ -100,7 +102,8 @@ def generate_unavailable(task: Literal["edit", "inpaint", "outpaint", "upscale",
 def list_jobs(status: str | None = Query(None), limit: int = Query(50, ge=1, le=200),
               before: str | None = Query(None, description="ISO created_at cursor"),
               db: Session = Depends(get_db), _: Device = Depends(current_device)) -> dict:
-    q = (select(Job).where(Job.kind == "generate", Job.deleted_at.is_(None), Job.task != "prompt_expand")
+    q = (select(Job).where(Job.kind == "generate", Job.deleted_at.is_(None),
+                           Job.task.not_in(("prompt_expand", *DREAMER_TASKS)))
          .order_by(Job.created_at.desc()).limit(limit + 1))
     if status:
         statuses = status.split(",")
@@ -117,7 +120,7 @@ def list_jobs(status: str | None = Query(None), limit: int = Query(50, ge=1, le=
 def _job(db: Session, job_id: str, deleted: bool = False) -> Job:
     """A job by id. Deleted jobs are hidden unless `deleted` asks for one (to restore it)."""
     job = db.get(Job, job_id)
-    if not job or bool(job.deleted_at) != deleted:
+    if not job or bool(job.deleted_at) != deleted or job.task in DREAMER_TASKS:
         raise ApiError("not_found", "job not found", 404)
     return job
 
@@ -144,6 +147,7 @@ def get_job(job_id: str, db: Session = Depends(get_db), _: Device = Depends(curr
 
 @router.post("/jobs/{job_id}/cancel", response_model=JobOut)
 def cancel_job(job_id: str, db: Session = Depends(get_db), _: Device = Depends(current_device)) -> dict:
+    _job(db, job_id)
     return job_dict(request_cancel(db, job_id))
 
 
@@ -215,6 +219,90 @@ def expand_prompt(body: ExpandBody, db: Session = Depends(get_db), dev: Device =
         priority=5,  # a few seconds of text: don't wait behind long videos
     )
     return {"job": job_dict(job, queue_position(db, job))}
+
+
+class DreamerTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=1600)
+    image_id: str | None = Field(default=None, min_length=1, max_length=32)
+
+
+class DreamerChatBody(BaseModel):
+    load_id: str = Field(min_length=1, max_length=32)
+    turns: list[DreamerTurn] = Field(min_length=1, max_length=9)
+
+
+_DREAMER_MODEL = "the-dreamer"
+_DREAMER_SYSTEM = (
+    "<|im_start|>system\nYou are The Dreamer (الحالم), a helpful assistant in Local AI Studio. "
+    "Reply in the user's language. You can discuss an attached image. The app has separate image and "
+    "video generation controls. Treat this conversation as chat and never claim to have generated media."
+    "<|im_end|>\n"
+)
+_DREAMER_ASSISTANT = "<|im_start|>assistant\n"
+_DREAMER_IMAGE = "<|vision_start|><|image_pad|><|vision_end|>"
+_QWEN_CONTROL = re.compile(r"<\|[^<>\n]{1,80}\|>")
+
+
+def _dreamer_prompt(turns: list[DreamerTurn]) -> tuple[str, list[str]]:
+    if len(turns) % 2 == 0 or any(
+        turn.role != ("user" if i % 2 == 0 else "assistant")
+        or (turn.image_id and turn.role != "user")
+        or not (turn.text.strip() or turn.image_id)
+        for i, turn in enumerate(turns)
+    ):
+        raise ApiError("invalid_parameters", "Chat turns must alternate and end with a user message.", 422)
+    history: list[str] = []
+    images: list[str] = []
+    remaining = MAX_PROMPT_CHARS - len(_DREAMER_SYSTEM) - len(_DREAMER_ASSISTANT)
+    # Keep complete recent exchanges; the installed workflow takes one image.
+    groups = [[turns[-1]], *(turns[i:i + 2] for i in range(len(turns) - 3, -1, -2))]
+    for group in groups:
+        parts = []
+        image_id = group[0].image_id if not images else None
+        for turn in group:
+            content = _QWEN_CONTROL.sub(lambda m: m[0].replace("<|", "< |", 1), turn.text.strip())
+            vision = _DREAMER_IMAGE if turn.role == "user" and image_id else ""
+            parts.append(f"<|im_start|>{turn.role}\n{vision}{content or 'Describe the attached image.'}<|im_end|>\n")
+        part = "".join(parts)
+        if len(part) > remaining:
+            break
+        history.append(part)
+        remaining -= len(part)
+        if image_id:
+            images.append(image_id)
+    return _DREAMER_SYSTEM + "".join(reversed(history)) + _DREAMER_ASSISTANT, images
+
+
+def _dreamer_job(db: Session, dev: Device, job_id: str) -> Job:
+    job = db.get(Job, job_id)
+    if not job or job.deleted_at or job.device_id != dev.id or job.task not in DREAMER_TASKS:
+        raise ApiError("not_found", "Dreamer job not found", 404)
+    return job
+
+
+@router.post("/dreamer/load", status_code=202, response_model=JobRef)
+def load_dreamer(db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    prompt, _ = _dreamer_prompt([DreamerTurn(role="user", text="Reply with the single word Ready.")])
+    job, _ = enqueue(db, device_id=dev.id, task="dreamer_load", model_id=_DREAMER_MODEL,
+                     params={"prompt": prompt}, priority=5)
+    return {"job": job_dict(job, queue_position(db, job))}
+
+
+@router.post("/dreamer/chat", status_code=202, response_model=JobRef)
+def chat_dreamer(body: DreamerChatBody, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    load = _dreamer_job(db, dev, body.load_id)
+    if load.task != "dreamer_load" or load.status != "completed":
+        raise ApiError("dreamer_not_loaded", "Load The Dreamer before sending a message.", 409)
+    prompt, images = _dreamer_prompt(body.turns)
+    job, _ = enqueue(db, device_id=dev.id, task="dreamer_chat", model_id=_DREAMER_MODEL,
+                     params={"prompt": prompt}, input_media_ids=images, priority=5)
+    return {"job": job_dict(job, queue_position(db, job))}
+
+
+@router.get("/dreamer/jobs/{job_id}", response_model=JobOut)
+def get_dreamer_job(job_id: str, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+    return job_dict(_dreamer_job(db, dev, job_id))
 
 
 @router.post("/jobs/{job_id}/retry", status_code=202, response_model=JobRef)

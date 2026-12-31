@@ -106,6 +106,9 @@ export const API_METHODS = {
   deleteJob: [seg],
   restoreJob: [seg],
   expandPrompt: [body],
+  loadDreamer: [],
+  chatDreamer: [body],
+  dreamerJob: [seg],
   media: [opt(query)],
   mediaItem: [seg],
   patchMedia: [seg, body],
@@ -228,13 +231,14 @@ export interface DesktopSettings {
   notifications: boolean;
   theme: 'system' | 'dark' | 'light';
   language: 'en' | 'ar';
+  dreamerEnabled: boolean;
   startBackendOnLaunch: boolean;
   closeToTray: boolean;
 }
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
   backendRoot: null, port: 8420, mode: 'local', remoteUrl: null, hardwareAcceleration: true,
-  notifications: true, theme: 'system', language: 'en', startBackendOnLaunch: true, closeToTray: true,
+  notifications: true, theme: 'system', language: 'en', dreamerEnabled: false, startBackendOnLaunch: true, closeToTray: true,
 };
 
 /** What the renderer may change. backendRoot, mode and remoteUrl change only through their own flows. */
@@ -244,6 +248,7 @@ export const SETTINGS_PATCH: Record<string, V> = {
   notifications: bool,
   theme: oneOf('system', 'dark', 'light'),
   language: oneOf('en', 'ar'),
+  dreamerEnabled: bool,
   startBackendOnLaunch: bool,
   closeToTray: bool,
 };

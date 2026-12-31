@@ -47,6 +47,8 @@ export default function Settings() {
           <Section title={t('settings.behaviour')}>
             <Card>
               <Toggle label={t('settings.notifications')} checked={settings.notifications} onChange={(v) => void patch({ notifications: v })} />
+              <Toggle label={t('dreamer.title')} checked={settings.dreamerEnabled}
+                onChange={(dreamerEnabled) => void patch({ dreamerEnabled })} />
               <Toggle label={t('settings.startOnLaunch')} checked={settings.startBackendOnLaunch} onChange={(v) => void patch({ startBackendOnLaunch: v })} />
               <Toggle label={t('settings.closeToTray')} checked={settings.closeToTray} onChange={(v) => void patch({ closeToTray: v })} />
             </Card>

@@ -3,6 +3,14 @@
  * Arabic forms (zero, one, two, few, many, other).
  */
 export const ar = {
+  dreamer: {
+    title: 'الحالم', tab: 'الحالم', load: 'تحميل', loadHint: 'حمّل نموذج Qwen3-VL على كمبيوتر الاستوديو لبدء المحادثة.',
+    start: 'أرسل رسالة أو أرفق صورة. لإنشاء وسائط، استخدم الأزرار أو اكتب ‎/image‎ أو ‎/video‎ ثم وصف ما تريد.',
+    message: 'راسل الحالم', you: 'أنت', attach: 'إرفاق صورة', image: 'إنشاء صورة', video: 'إنشاء فيديو',
+    send: 'إرسال', working: 'جارٍ العمل…', openJob: 'عرض التوليد', emptyReply: 'لم يرسل الحالم ردًا.',
+    promptRequired: 'اكتب وصفًا لهذا الطلب.', noModel: 'ثبّت نموذج صور أو فيديو مناسبًا من صفحة النماذج أولًا.',
+    badImage: 'اختر صورة JPEG أو PNG أو WebP ضمن الحد المسموح للرفع.',
+  },
   pixel: {
     fourViews: "توليد أربع زوايا",
     fourWalks: "إرسال أربع حركات مشي",
@@ -398,6 +406,7 @@ export const ar = {
       text_to_image: 'نص إلى صورة', image_to_image: 'صورة إلى صورة', image_to_video: 'صورة إلى فيديو', text_to_video: 'نص إلى فيديو',
       image_fix: 'إصلاح أخطاء الصورة', video_to_video: "تعديل الفيديو", video_extend: 'تمديد الفيديو', prompt_expand: 'كتابة وصف', shot_plan: 'تخطيط لقطات الفيلم', shot_check: 'فحص لقطات الفيلم', try_on: 'تغيير الملابس', extract_clothes: 'استخراج الملابس', image_expand: 'توسيع الصورة',
       persona_look: 'فحص الشخصية', persona_write: 'كتابة وصف الشخصية', persona_write_safe: 'كتابة وصف الشخصية (آمن)', persona_shot: 'رسم الشخصية',
+      dreamer_load: 'تحميل الحالم', dreamer_chat: 'محادثة الحالم',
       describe_image: 'وصف الصور', storyboard: 'كتابة القصة المصورة', scene_keyframe: 'رسم مشاهد الفيلم',
     },
     quantization: 'الدقة العددية', provider: 'المصدر', version: 'الإصدار', unloaded: 'تم تحرير ذاكرة النموذج',

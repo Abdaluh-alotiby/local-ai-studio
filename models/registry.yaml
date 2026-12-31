@@ -731,6 +731,22 @@ models:
       prompt_expand: vl_prompt
     supports_negative_prompt: false
 
+  the-dreamer:
+    name: The Dreamer
+    kind: image
+    version: "Qwen3-VL 8B Instruct Heretic 1.3.0, fp8 (DreamFast ComfyUI build)"
+    provider: comfyui
+    license: Apache-2.0
+    license_url: https://huggingface.co/DreamFast/Qwen3-VL-8B-Heretic-1.3.0
+    description: Local text and image chat. Shares the Qwen3-VL checkpoint with Prompt Writer.
+    quantization: fp8 (e4m3fn)
+    files: [qwen3vl_8b_heretic_fp8]
+    tasks: [dreamer_load, dreamer_chat]
+    templates:
+      dreamer_load: vl_dreamer
+      dreamer_chat: vl_dreamer
+    supports_negative_prompt: false
+
   persona-director:
     name: Persona Director (Qwen3-VL 8B Heretic)
     kind: image

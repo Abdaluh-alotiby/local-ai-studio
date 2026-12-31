@@ -10,6 +10,7 @@ import { SCREENS, api, freeVramMb, isTyping, las, qk, queryClient, setSettings, 
 import Connect from './screens/Connect';
 import Create from './screens/Create';
 import Devices from './screens/Devices';
+import Dreamer from './screens/Dreamer';
 import Films from './screens/Films';
 import Personas from './screens/Personas';
 import Gallery from './screens/Gallery';
@@ -23,8 +24,13 @@ import { Banner, Button, Dialogs, Icon, Progress, Toasts, type IconName } from '
 
 const ICONS: Record<Screen, IconName> = {
   create: 'sparkles', films: 'film', personas: 'user', gallery: 'gallery', queue: 'queue', models: 'models', devices: 'devices', server: 'server', settings: 'settings',
-  more: 'settings', pixel: 'image',
+  more: 'settings', pixel: 'image', dreamer: 'dreamer',
 };
+
+function visibleScreens(accountMode: boolean, dreamerEnabled: boolean): Screen[] {
+  return SCREENS.filter((screen) => (screen !== 'dreamer' || dreamerEnabled)
+    && (!accountMode || (screen !== 'devices' && screen !== 'server')));
+}
 
 /** Which queries an event makes stale. Job snapshots go straight into the store. */
 function invalidateFor(ev: WsEvent): void {
@@ -72,7 +78,9 @@ function useShortcuts(): void {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      if (n >= 1 && n <= SCREENS.length) { e.preventDefault(); useStudio.getState().go(SCREENS[n - 1]!); }
+      const { conn, go, settings } = useStudio.getState();
+      const screen = visibleScreens(!!conn?.accountMode, settings?.dreamerEnabled === true)[n - 1];
+      if (screen) { e.preventDefault(); go(screen); }
       if (e.key === ',' && !isTyping(e)) { e.preventDefault(); useStudio.getState().go('settings'); }
     };
     window.addEventListener('keydown', onKey);
@@ -179,7 +187,7 @@ function ConnBadge() {
 
 const BODY: Record<Screen, () => React.JSX.Element | null> = {
   create: Create, films: Films, personas: Personas, gallery: Gallery, queue: Queue, models: Models, devices: Devices, server: Server, settings: Settings,
-  more: More, pixel: PixelArt,
+  more: More, pixel: PixelArt, dreamer: Dreamer,
 };
 
 export default function App() {
@@ -187,7 +195,9 @@ export default function App() {
   useBridge();
   useShortcuts();
   useTheme();
-  const screen = useStudio((s) => s.screen);
+  const selected = useStudio((s) => s.screen);
+  const dreamerEnabled = useStudio((s) => s.settings?.dreamerEnabled === true);
+  const screen = selected === 'dreamer' && !dreamerEnabled ? 'settings' : selected;
   const go = useStudio((s) => s.go);
   const conn = useStudio((s) => s.conn);
   useAccountJobs(conn);
@@ -203,16 +213,19 @@ export default function App() {
       <nav className="sidebar" aria-label="Main">
         <div className="brand"><img src="./icon.png" alt="" width={28} height={28} /><span>Local AI Studio</span></div>
         <ul>
-          {SCREENS.filter((s) => !accountMode || (s !== 'devices' && s !== 'server')).map((s, i) => (
-            <li key={s}>
-              <button type="button" className={screen === s || (s === 'more' && screen === 'pixel') ? 'on' : ''}
-                aria-current={screen === s ? 'page' : undefined}
-                onClick={() => go(s)} title={i < 9 ? `${t(`nav.${s}`)} (Ctrl+${i + 1})` : t(`nav.${s}`)}>
-                <Icon name={ICONS[s]} /><span>{t(`nav.${s}`)}</span>
-                {s === 'queue' && running ? <span className="count">{running}</span> : null}
-              </button>
-            </li>
-          ))}
+          {visibleScreens(accountMode, dreamerEnabled).map((s, i) => {
+            const label = t(s === 'dreamer' ? 'dreamer.title' : `nav.${s}`);
+            return (
+              <li key={s}>
+                <button type="button" className={screen === s || (s === 'more' && screen === 'pixel') ? 'on' : ''}
+                  aria-current={screen === s ? 'page' : undefined}
+                  onClick={() => go(s)} title={i < 9 ? `${label} (Ctrl+${i + 1})` : label}>
+                  <Icon name={ICONS[s]} /><span>{label}</span>
+                  {s === 'queue' && running ? <span className="count">{running}</span> : null}
+                </button>
+              </li>
+            );
+          })}
         </ul>
         <div className="grow" />
         <Telemetry />

@@ -1,0 +1,49 @@
+{
+  "id": "vl_dreamer",
+  "version": 1,
+  "description": "The Dreamer conversation and warm-up using the shared Qwen3-VL checkpoint.",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen3-vl-8b-heretic-1.3.0_fp8_e4m3fn.safetensors",
+        "type": "qwen_image",
+        "device": "default"
+      }
+    },
+    "10": {
+      "class_type": "LoadImage",
+      "inputs": { "image": "" }
+    },
+    "2": {
+      "class_type": "TextGenerate",
+      "inputs": {
+        "clip": ["1", 0],
+        "image": ["10", 0],
+        "prompt": "",
+        "max_length": 640,
+        "sampling_mode": "on",
+        "sampling_mode.temperature": 0.65,
+        "sampling_mode.top_k": 64,
+        "sampling_mode.top_p": 0.9,
+        "sampling_mode.min_p": 0.05,
+        "sampling_mode.repetition_penalty": 1.05,
+        "sampling_mode.seed": 0,
+        "thinking": false,
+        "use_default_template": false
+      }
+    },
+    "3": {
+      "class_type": "PreviewAny",
+      "inputs": { "source": ["2", 0] }
+    }
+  },
+  "bindings": {
+    "prompt": [["2", "prompt"]],
+    "seed": [["2", "sampling_mode.seed"]],
+    "reply_tokens": [["2", "max_length"]],
+    "input_image": [["10", "image"]]
+  },
+  "progress": { "sampler_nodes": ["2"] },
+  "output": { "node": "3", "kind": "text" }
+}

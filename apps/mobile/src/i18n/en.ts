@@ -1,5 +1,13 @@
 /** English strings. Keys are typed: a missing or misspelled key is a compile error. */
 export const en = {
+  dreamer: {
+    title: 'The Dreamer', tab: 'Dreamer', load: 'Load', loadHint: 'Load Qwen3-VL on your Studio PC to start chatting.',
+    start: 'Send a message or attach a photo. Use the buttons or type /image or /video followed by a prompt to generate media.',
+    message: 'Message The Dreamer', you: 'You', attach: 'Attach image', image: 'Make image', video: 'Make video',
+    send: 'Send', working: 'Working…', openJob: 'View generation', emptyReply: 'The Dreamer returned an empty reply.',
+    promptRequired: 'Enter a prompt for this request.', noModel: 'Install a matching image or video model in Models first.',
+    badImage: 'Choose a JPEG, PNG, or WebP within the upload size limit.',
+  },
   pixel: {
     fourViews: "Generate four views",
     fourWalks: "Queue four walks",
@@ -386,6 +394,7 @@ export const en = {
       text_to_image: 'Text to image', image_to_image: 'Image to image', image_to_video: 'Image to video', text_to_video: 'Text to video',
       image_fix: 'Fix image mistakes', video_to_video: "Edit video", video_extend: 'Extend video', prompt_expand: 'Write a prompt', shot_plan: 'Plan film shots', shot_check: 'Check film shots', try_on: 'Change clothes', extract_clothes: 'Extract clothes', image_expand: 'Expand image',
       persona_look: 'Check persona', persona_write: 'Write persona prompt', persona_write_safe: 'Write persona prompt (Safe)', persona_shot: 'Draw persona',
+      dreamer_load: 'Load The Dreamer', dreamer_chat: 'Chat with The Dreamer',
       describe_image: 'Describe pictures', storyboard: 'Write storyboards', scene_keyframe: 'Draw film scenes',
     },
     quantization: 'Precision', provider: 'From', version: 'Version', unloaded: 'Model memory released',

@@ -92,7 +92,7 @@ INPUT_IMAGES = {t: most for t, (kind, _, most) in TASK_INPUTS.items() if kind ==
 SPECIAL_TASKS = {"image_fix", "video_extend", "video_to_video", "try_on", "extract_clothes", "image_expand",
                  "describe_image",
                  "storyboard", "scene_keyframe", "prompt_expand", "shot_plan", "shot_check", "persona_look",
-                 "persona_write", "persona_write_safe", "persona_shot"}
+                 "persona_write", "persona_write_safe", "persona_shot", "dreamer_load", "dreamer_chat"}
 
 
 def capabilities(model_id: str) -> dict[str, Any]:

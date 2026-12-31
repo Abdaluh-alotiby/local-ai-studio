@@ -3,6 +3,14 @@ import { initReactI18next } from 'react-i18next';
 
 /** Desktop strings. English is the source; Arabic mirrors every key (checked by tests/i18n.test.ts). */
 export const en = {
+  dreamer: {
+    title: 'The Dreamer', load: 'Load', loadHint: 'Load Qwen3-VL on your Studio PC to start chatting.',
+    start: 'Send a message or attach a photo. Use the buttons or type /image or /video followed by a prompt to generate media.',
+    message: 'Message The Dreamer', you: 'You', attach: 'Attach image', image: 'Make image', video: 'Make video',
+    send: 'Send', working: 'Working…', openJob: 'View generation', emptyReply: 'The Dreamer returned an empty reply.',
+    promptRequired: 'Enter a prompt for this request.', noModel: 'Install a matching image or video model in Models first.',
+    badImage: 'Choose a JPEG, PNG, or WebP within the upload size limit.',
+  },
   common: {
     cancel: 'Cancel', retry: 'Try again', delete: 'Delete', save: 'Save', close: 'Close', ok: 'OK', loading: 'Loading…',
     refresh: 'Refresh', copy: 'Copy', copied: 'Copied', none: 'None', remove: 'Remove', on: 'On', off: 'Off',
@@ -146,6 +154,7 @@ export const en = {
       text_to_image: 'Text to image', image_to_image: 'Image to image', image_to_video: 'Image to video', text_to_video: 'Text to video',
       image_fix: 'Fix image mistakes', video_to_video: "Edit video", video_extend: 'Extend video', prompt_expand: 'Write a prompt', shot_plan: 'Plan film shots', shot_check: 'Check film shots', try_on: 'Change clothes', extract_clothes: 'Extract clothes', image_expand: 'Expand image',
       persona_look: 'Check persona', persona_write: 'Write persona prompt', persona_write_safe: 'Write persona prompt (Safe)', persona_shot: 'Draw persona',
+      dreamer_load: 'Load The Dreamer', dreamer_chat: 'Chat with The Dreamer',
       describe_image: 'Describe pictures', storyboard: 'Write storyboards', scene_keyframe: 'Draw film scenes',
     },
   },
@@ -295,6 +304,14 @@ export const en = {
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 
 export const ar: Shape<typeof en> = {
+  dreamer: {
+    title: 'الحالم', load: 'تحميل', loadHint: 'حمّل نموذج Qwen3-VL على كمبيوتر الاستوديو لبدء المحادثة.',
+    start: 'أرسل رسالة أو أرفق صورة. لإنشاء وسائط، استخدم الأزرار أو اكتب ‎/image‎ أو ‎/video‎ ثم وصف ما تريد.',
+    message: 'راسل الحالم', you: 'أنت', attach: 'إرفاق صورة', image: 'إنشاء صورة', video: 'إنشاء فيديو',
+    send: 'إرسال', working: 'جارٍ العمل…', openJob: 'عرض التوليد', emptyReply: 'لم يرسل الحالم ردًا.',
+    promptRequired: 'اكتب وصفًا لهذا الطلب.', noModel: 'ثبّت نموذج صور أو فيديو مناسبًا من صفحة النماذج أولًا.',
+    badImage: 'اختر صورة JPEG أو PNG أو WebP ضمن الحد المسموح للرفع.',
+  },
   common: {
     cancel: 'إلغاء', retry: 'إعادة المحاولة', delete: 'حذف', save: 'حفظ', close: 'إغلاق', ok: 'حسنًا', loading: 'جارٍ التحميل…',
     refresh: 'تحديث', copy: 'نسخ', copied: 'تم النسخ', none: 'بدون', remove: 'إزالة', on: 'تشغيل', off: 'إيقاف',
@@ -439,6 +456,7 @@ export const ar: Shape<typeof en> = {
       text_to_image: 'نص إلى صورة', image_to_image: 'صورة إلى صورة', image_to_video: 'صورة إلى فيديو', text_to_video: 'نص إلى فيديو',
       image_fix: 'إصلاح أخطاء الصورة', video_to_video: "تعديل الفيديو", video_extend: 'تمديد الفيديو', prompt_expand: 'كتابة وصف', shot_plan: 'تخطيط لقطات الفيلم', shot_check: 'فحص لقطات الفيلم', try_on: 'تغيير الملابس', extract_clothes: 'استخراج الملابس', image_expand: 'توسيع الصورة',
       persona_look: 'فحص الشخصية', persona_write: 'كتابة وصف الشخصية', persona_write_safe: 'كتابة وصف الشخصية (آمن)', persona_shot: 'رسم الشخصية',
+      dreamer_load: 'تحميل الحالم', dreamer_chat: 'محادثة الحالم',
       describe_image: 'وصف الصور', storyboard: 'كتابة القصة المصورة', scene_keyframe: 'رسم مشاهد الفيلم',
     },
   },

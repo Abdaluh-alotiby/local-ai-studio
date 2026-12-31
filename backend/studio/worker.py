@@ -35,7 +35,7 @@ from studio.inference.base import Cancelled, OutOfMemory, ProgressEvent, Provide
 from studio.inference.comfyui import ComfyRuntime, ComfyUIProvider
 from studio.inference.pixel_runtime import NATIVE_TEMPLATES, run_pixel_job
 from studio.inference.templates import build_graph, load_template
-from studio.jobqueue import claim_next, emit, finish, recover_interrupted, requeue_front, set_progress
+from studio.jobqueue import DREAMER_TASKS, claim_next, emit, finish, recover_interrupted, requeue_front, set_progress
 from studio.media import ingest_output, safe_path
 from studio.model_manager.downloader import file_status
 from studio.model_manager.registry import get_registry
@@ -208,7 +208,7 @@ class Worker:
             job_id = job.id if job else None
         if not job_id:
             return False
-        self.current_job = job_id
+        self.current_job = None if job.task in DREAMER_TASKS else job_id
         hold_awake()
         log.info("job %s started", job_id)
         try:
@@ -222,6 +222,13 @@ class Worker:
             with session_scope() as sess:
                 finish(sess, job_id, "failed", error_code="internal_error", error_message=str(e)[:500])
         finally:
+            if job.task == "dreamer_chat":
+                try:
+                    runtime_media = self.s.media_dir or self.s.data_dir / "media"
+                    for leftover in (runtime_media / "comfy_in" / "las").glob(f"{job_id}_dreamer.*"):
+                        leftover.unlink(missing_ok=True)
+                except OSError:
+                    log.exception("could not remove Dreamer staging image for job %s", job_id)
             if job.task == "video_to_video":
                 try:
                     (self.s.media_path / "tmp" / f"{job_id}_v2v.mp4").unlink(missing_ok=True)
@@ -320,6 +327,10 @@ class Worker:
                 await asyncio.to_thread(prepare, input_paths[0], clip, params["width"], params["height"],
                                         params["frames"])
                 params["input_video"] = await self.provider.upload_input(clip)
+            elif input_paths and task == "dreamer_chat":
+                source = input_paths[0]
+                name = f"{job_id}_dreamer{source.suffix}"
+                params["input_image"] = await self.provider.upload_input(source, name=name)
             else:  # input_image, input_image_2 (try_on: the clothes), input_image_3 (film scene: the place)
                 for i, path in enumerate(input_paths):
                     params["input_image" if i == 0 else f"input_image_{i + 1}"] = await self.provider.upload_input(path)
@@ -333,6 +344,8 @@ class Worker:
                        error_message=f"Could not read the end of the video to extend: {e}"[:500])
             return
         params["filename_prefix"] = f"las/{job_id}"
+        if task == "dreamer_load":
+            params["reply_tokens"] = 12
         graph = build_graph(tpl, params)
         req = RunRequest(job_id=job_id, template_id=tpl.id, graph=graph,
                          sampler_nodes=tpl.progress["sampler_nodes"], output_node=tpl.output["node"],
@@ -428,7 +441,8 @@ class Worker:
                                              "real, named people.")
                         preview_path.unlink(missing_ok=True)
                         return
-                j.output_text = text
+                if task != "dreamer_load":
+                    j.output_text = text
                 finish(sess, job_id, "completed", result_media_ids=[], timings=timings)
             preview_path.unlink(missing_ok=True)
             return

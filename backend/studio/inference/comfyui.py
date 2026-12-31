@@ -97,6 +97,8 @@ class ComfyRuntime:
 
     def command(self) -> list[str]:
         media = _runtime_media_root(self.s)
+        user_dir = self.s.data_dir / "runtime" / "comfy_user"
+        user_dir.mkdir(parents=True, exist_ok=True)
         return [
             str(self.python), "-u", "main.py",
             "--listen", self.s.comfy_host, "--port", str(self.s.comfy_port),
@@ -105,7 +107,7 @@ class ComfyRuntime:
             "--extra-model-paths-config", str(self.extra_paths_file()),
             "--output-directory", str(media / "comfy_out"),
             "--input-directory", str(media / "comfy_in"),
-            "--user-directory", str(self.s.data_dir / "runtime" / "comfy_user"),
+            "--user-directory", str(user_dir),
         ]
 
     async def is_up(self) -> bool:
@@ -204,12 +206,12 @@ class ComfyUIProvider:
         except (httpx.HTTPError, KeyError, ValueError) as e:
             return {"ok": False, "error": str(e)}
 
-    async def upload_input(self, path: Path) -> str:
+    async def upload_input(self, path: Path, *, name: str | None = None) -> str:
         async with await self._http() as c:
             with path.open("rb") as fh:
                 r = await c.post(
                     "/upload/image",
-                    files={"image": (path.name, fh, "application/octet-stream")},
+                    files={"image": (name or path.name, fh, "application/octet-stream")},
                     data={"subfolder": "las", "type": "input", "overwrite": "true"},
                 )
         if r.status_code != 200:

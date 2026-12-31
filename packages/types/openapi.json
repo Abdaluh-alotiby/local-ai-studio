@@ -846,6 +846,67 @@
         "title": "DownloadStarted",
         "type": "object"
       },
+      "DreamerChatBody": {
+        "properties": {
+          "load_id": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Load Id",
+            "type": "string"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/DreamerTurn"
+            },
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Turns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "load_id",
+          "turns"
+        ],
+        "title": "DreamerChatBody",
+        "type": "object"
+      },
+      "DreamerTurn": {
+        "properties": {
+          "image_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1600,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "DreamerTurn",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -1975,7 +2036,9 @@
               "persona_look",
               "persona_write",
               "persona_write_safe",
-              "persona_shot"
+              "persona_shot",
+              "dreamer_load",
+              "dreamer_chat"
             ],
             "title": "Task",
             "type": "string"
@@ -2661,7 +2724,9 @@
                 "persona_look",
                 "persona_write",
                 "persona_write_safe",
-                "persona_shot"
+                "persona_shot",
+                "dreamer_load",
+                "dreamer_chat"
               ],
               "type": "string"
             },
@@ -2860,7 +2925,9 @@
                     "persona_look",
                     "persona_write",
                     "persona_write_safe",
-                    "persona_shot"
+                    "persona_shot",
+                    "dreamer_load",
+                    "dreamer_chat"
                   ],
                   "type": "string"
                 },
@@ -5681,7 +5748,7 @@
   },
   "info": {
     "title": "Local AI Studio API",
-    "version": "0.9.0"
+    "version": "9.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6819,6 +6886,202 @@
         "summary": "Resume Download",
         "tags": [
           "models"
+        ]
+      }
+    },
+    "/api/v1/dreamer/chat": {
+      "post": {
+        "operationId": "chat_dreamer_api_v1_dreamer_chat_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DreamerChatBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Chat Dreamer",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/dreamer/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_dreamer_job_api_v1_dreamer_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Get Dreamer Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/dreamer/load": {
+      "post": {
+        "operationId": "load_dreamer_api_v1_dreamer_load_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "summary": "Load Dreamer",
+        "tags": [
+          "jobs"
         ]
       }
     },

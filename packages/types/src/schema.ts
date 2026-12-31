@@ -297,6 +297,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dreamer/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chat Dreamer */
+        post: operations["chat_dreamer_api_v1_dreamer_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dreamer/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dreamer Job */
+        get: operations["get_dreamer_job_api_v1_dreamer_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dreamer/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Load Dreamer */
+        post: operations["load_dreamer_api_v1_dreamer_load_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/films": {
         parameters: {
             query?: never;
@@ -1811,6 +1862,25 @@ export interface components {
             /** Download Id */
             download_id: string;
         };
+        /** DreamerChatBody */
+        DreamerChatBody: {
+            /** Load Id */
+            load_id: string;
+            /** Turns */
+            turns: components["schemas"]["DreamerTurn"][];
+        };
+        /** DreamerTurn */
+        DreamerTurn: {
+            /** Image Id */
+            image_id?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
+        };
         /** ErrorDetail */
         ErrorDetail: {
             /** Code */
@@ -2192,7 +2262,7 @@ export interface components {
              * Task
              * @enum {string}
              */
-            task: "text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot";
+            task: "text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot" | "dreamer_load" | "dreamer_chat";
             /** Template */
             template: string;
             /**
@@ -2413,7 +2483,7 @@ export interface components {
             /** Resident */
             resident: boolean;
             /** Tasks */
-            tasks: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot")[];
+            tasks: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot" | "dreamer_load" | "dreamer_chat")[];
             /** Version */
             version: string;
         };
@@ -2469,7 +2539,7 @@ export interface components {
             /** Step */
             step?: number | null;
             /** Tasks */
-            tasks?: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot")[] | null;
+            tasks?: ("text_to_image" | "image_to_image" | "image_to_video" | "text_to_video" | "image_fix" | "video_extend" | "video_to_video" | "try_on" | "extract_clothes" | "describe_image" | "storyboard" | "scene_keyframe" | "prompt_expand" | "shot_plan" | "shot_check" | "image_expand" | "persona_look" | "persona_write" | "persona_write_safe" | "persona_shot" | "dreamer_load" | "dreamer_chat")[] | null;
             /**
              * Type
              * @enum {string}
@@ -4224,6 +4294,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    chat_dreamer_api_v1_dreamer_chat_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DreamerChatBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_dreamer_job_api_v1_dreamer_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    load_dreamer_api_v1_dreamer_load_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRef"];
                 };
             };
             /** @description Client Error */

@@ -68,8 +68,8 @@ export const qk = {
 };
 
 // ---- app state ----------------------------------------------------------------------------------
-export type Screen = 'create' | 'films' | 'personas' | 'gallery' | 'queue' | 'models' | 'devices' | 'server' | 'settings' | 'more' | 'pixel';
-export const SCREENS: Screen[] = ['create', 'films', 'personas', 'gallery', 'queue', 'models', 'devices', 'server', 'settings', 'more'];
+export type Screen = 'create' | 'films' | 'personas' | 'gallery' | 'queue' | 'models' | 'devices' | 'server' | 'settings' | 'more' | 'pixel' | 'dreamer';
+export const SCREENS: Screen[] = ['create', 'films', 'personas', 'gallery', 'queue', 'models', 'devices', 'server', 'settings', 'more', 'dreamer'];
 
 export interface NavParams { jobId?: string; mediaId?: string; inputId?: string; fromJob?: string; mode?: 'image' | 'video' }
 

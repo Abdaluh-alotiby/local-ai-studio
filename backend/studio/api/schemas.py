@@ -17,7 +17,7 @@ Task = Literal[
     "video_to_video", "try_on",
     "extract_clothes", "describe_image", "storyboard", "scene_keyframe", "prompt_expand",
     "shot_plan", "shot_check", "image_expand", "persona_look", "persona_write", "persona_write_safe",
-    "persona_shot",
+    "persona_shot", "dreamer_load", "dreamer_chat",
 ]
 JobStatus = Literal[
     "queued", "preparing", "loading_model", "encoding", "generating", "decoding", "post_processing",

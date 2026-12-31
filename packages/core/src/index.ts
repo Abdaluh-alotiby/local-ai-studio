@@ -6,3 +6,4 @@ export * from './format';
 export * from './pairing';
 export * from './pixel';
 export * from './expand';
+export * from './dreamer';

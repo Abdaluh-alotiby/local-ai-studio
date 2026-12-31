@@ -1,5 +1,5 @@
 import type {
-  BenchmarkRow, Capabilities, Collection, Device, Download, Film, FilmCreate, FilmEdit, FilmList, Job, JobBody,
+  BenchmarkRow, Capabilities, Collection, Device, Download, DreamerChatBody, Film, FilmCreate, FilmEdit, FilmList, Job, JobBody,
   JobCreated, JobList, JobRef,
   Me, Media, MediaList, MediaPatch, Memory, Model, ModelList, PairingCode, Persona, PersonaClip, PersonaCreate,
   PersonaEdit, PersonaList, PersonaPictures, Preset, PresetBody, ServerSettings,
@@ -365,6 +365,9 @@ export class ApiClient {
   }
   jobs(q: { status?: string; limit?: number; before?: string } = {}) { return this.request<JobList>('GET', '/api/v1/jobs', { query: q }); }
   job(id: string) { return this.request<Job>('GET', `/api/v1/jobs/${id}`); }
+  loadDreamer() { return this.request<JobRef>('POST', '/api/v1/dreamer/load'); }
+  chatDreamer(body: DreamerChatBody) { return this.request<JobRef>('POST', '/api/v1/dreamer/chat', { body }); }
+  dreamerJob(id: string) { return this.request<Job>('GET', `/api/v1/dreamer/jobs/${encodeURIComponent(id)}`); }
   cancelJob(id: string) { return this.request<Job>('POST', `/api/v1/jobs/${id}/cancel`); }
   retryJob(id: string) { return this.request<JobRef>('POST', `/api/v1/jobs/${id}/retry`); }
   /** Remove a finished job from the history; what it made moves to the trash (recoverable). */

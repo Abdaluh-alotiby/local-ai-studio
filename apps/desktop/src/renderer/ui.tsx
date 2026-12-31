@@ -5,6 +5,7 @@ import { useDialog, useStudio } from './lib';
 
 // ---- icons (24px stroke icons, drawn for this app) ---------------------------------------------
 const PATHS = {
+  dreamer: 'M19.8 15.5A8.4 8.4 0 0 1 8.5 4.2 8.6 8.6 0 1 0 19.8 15.5zM17.5 3v5M15 5.5h5M21 9v3M19.5 10.5h3',
   sparkles: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z',
   image: 'M4 5h16v14H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01',
   video: 'M3 6h12v12H3zM15 10l6-3.5v11L15 14',

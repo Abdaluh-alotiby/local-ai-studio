@@ -30,7 +30,7 @@ Task = Literal[
     # Film steps, queued only by studio.film: notes on a reference picture, the storyboard, a scene's first frame.
     "describe_image", "storyboard", "scene_keyframe",
     # The prompt writer: a short idea (and optionally the picture to animate) in, a full prompt out (text).
-    "prompt_expand",
+    "prompt_expand", "dreamer_load", "dreamer_chat",
     # Director 2: the shot plan (its rules live in the template), and the checks: the vision model scores a
     # shot's frame (or 4 frames of its clip) against what was planned.
     "shot_plan", "shot_check",

@@ -1,3 +1,3 @@
 """Local AI Studio backend: FastAPI gateway, GPU worker, model manager."""
 
-__version__ = "0.9.0"
+__version__ = "9.2.0"

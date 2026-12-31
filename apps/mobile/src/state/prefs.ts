@@ -10,10 +10,13 @@ export interface Prefs {
   language: 'system' | Language;
   notifyOnComplete: boolean;
   haptics: boolean;
+  dreamerEnabled: boolean;
   lastModel: { image?: string; video?: string };
 }
 
-const DEFAULTS: Prefs = { theme: 'system', language: 'system', notifyOnComplete: true, haptics: true, lastModel: {} };
+const DEFAULTS: Prefs = {
+  theme: 'system', language: 'system', notifyOnComplete: true, haptics: true, dreamerEnabled: false, lastModel: {},
+};
 
 const prefsFile = () => new File(Paths.document, 'prefs.json');
 const WEB_PREFS_KEY = 'las.prefs.v1';

@@ -30,6 +30,7 @@ from studio.pixel import pixel_job_key
 
 ACTIVE = ("preparing", "loading_model", "encoding", "generating", "decoding", "post_processing", "saving")
 TERMINAL = ("completed", "failed", "cancelled", "interrupted")
+DREAMER_TASKS = ("dreamer_load", "dreamer_chat")
 # Input media per task: (kind, fewest, most). try_on takes the person, then the clothes they should wear;
 # scene_keyframe (film) the characters in the scene, then the place.
 TASK_INPUTS: dict[str, tuple[str, int, int]] = {
@@ -37,6 +38,7 @@ TASK_INPUTS: dict[str, tuple[str, int, int]] = {
     "extract_clothes": ("image", 1, 1), "describe_image": ("image", 1, 1), "try_on": ("image", 2, 2),
     "scene_keyframe": ("image", 1, 3), "video_extend": ("video", 1, 1), "video_to_video": ("video", 1, 1),
     "prompt_expand": ("image", 0, 1),  # the picture being animated, when there is one
+    "dreamer_chat": ("image", 0, 1),
     "shot_check": ("image", 1, 1),  # a film shot's check sheet (references + frame, or 4 frames of the clip)
     "image_expand": ("image", 1, 1),
     # Persona: one picture (or check sheet) to look at; the picture to animate, if any; face, body, outfit, place.
@@ -45,7 +47,7 @@ TASK_INPUTS: dict[str, tuple[str, int, int]] = {
 }
 # Their output size is set by the task itself, not by the input picture's shape (or they have none).
 KEEP_SIZE = {"scene_keyframe", "prompt_expand", "shot_check", "image_expand", "persona_look", "persona_write",
-             "persona_write_safe", "persona_shot"}
+             "persona_write_safe", "persona_shot", "dreamer_chat"}
 
 
 class QueueError(Exception):
@@ -54,11 +56,13 @@ class QueueError(Exception):
         self.code, self.status, self.details = code, status, details
 
 
-def emit(sess: Session, channel: str, type_: str, job_id: str | None = None, **data: Any) -> JobEvent:
+def emit(sess: Session, channel: str, type_: str, job_id: str | None = None, **data: Any) -> None:
+    # The paired-device event stream is shared. Dreamer status is fetched through its owner-only API.
+    if channel == "jobs" and job_id and (job := sess.get(Job, job_id)) and job.task in DREAMER_TASKS:
+        return
     ev = JobEvent(channel=channel, type=type_, job_id=job_id, data=data)
     sess.add(ev)
     sess.flush()
-    return ev
 
 
 def job_dict(job: Job, position: int | None = None) -> dict[str, Any]:

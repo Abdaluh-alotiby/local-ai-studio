@@ -7,6 +7,7 @@ type SymbolName = ComponentProps<typeof SymbolView>['name'];
 /** One name per concept → SF Symbol on iOS, Material Symbol on Android. */
 const ICONS = {
   home: { ios: 'house', android: 'home' },
+  dreamer: { ios: 'moon.stars', android: 'nights_stay' },
   create: { ios: 'wand.and.stars', android: 'auto_awesome' },
   gallery: { ios: 'photo.on.rectangle', android: 'photo_library' },
   models: { ios: 'cpu', android: 'memory' },

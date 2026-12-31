@@ -4,6 +4,7 @@ import { StyleSheet, type ColorValue } from 'react-native';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { useJobs } from '@/state/jobs';
+import { usePrefs } from '@/state/prefs';
 import { isTerminal } from '@las/core';
 import { useTheme } from '@/theme';
 
@@ -11,6 +12,7 @@ export default function TabsLayout() {
   const { c } = useTheme();
   const { t } = useTranslation();
   const running = useJobs((s) => Object.values(s.jobs).filter((j) => !isTerminal(j.status)).length);
+  const dreamerEnabled = usePrefs((s) => s.dreamerEnabled === true);
   const icon = (name: IconName) => function TabBarIcon({ color }: { color: ColorValue }) { return <Icon name={name} size={22} color={color} />; };
   return (
     <Tabs screenOptions={{
@@ -27,6 +29,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="gallery" options={{ title: t('tabs.gallery'), tabBarIcon: icon('gallery') }} />
       <Tabs.Screen name="models" options={{ title: t('tabs.models'), tabBarIcon: icon('models') }} />
       <Tabs.Screen name="persona" options={{ title: t('tabs.persona'), tabBarIcon: icon('person') }} />
+      <Tabs.Protected guard={dreamerEnabled}>
+        <Tabs.Screen name="dreamer" options={{ title: t('dreamer.tab'), tabBarIcon: icon('dreamer') }} />
+      </Tabs.Protected>
       <Tabs.Screen name="settings" options={{ title: t('tabs.settings'), tabBarIcon: icon('settings') }} />
     </Tabs>
   );

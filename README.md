@@ -10,7 +10,7 @@ iPhone / Android / Windows desktop app ──(LAN or Tailscale, paired token)─
                                                          GPU worker ──► ComfyUI (127.0.0.1 only) ──► RTX GPU
 ```
 
-## What it does today (v0.9.0 beta)
+## What it does today (v9.2.0 beta)
 
 | | Verified on an RTX 5080 16 GB |
 |---|---|
@@ -23,6 +23,11 @@ iPhone / Android / Windows desktop app ──(LAN or Tailscale, paired token)─
 
 Every number comes from [docs/BENCHMARKS.md](docs/BENCHMARKS.md), produced by
 `.\scripts\benchmark.ps1` on real hardware.
+
+**The Dreamer / الحالم** adds local text and image chat with Qwen3-VL 8B Instruct Heretic 1.3.0
+on desktop, iPhone, and Android. Turn it on in Settings and press **Load** each time you open it.
+To generate media, enter a prompt and choose **Make image** or **Make video**, or use
+`/image` or `/video` followed by your prompt. Studio runs these requests through its regular job queue.
 
 ## Quick start
 
