@@ -60,7 +60,8 @@ jobs:
       - name: Smoke test (renderer loads under the production CSP)
         working-directory: apps/desktop
         run: |
-          LAS_USER_DATA="$RUNNER_TEMP/las-smoke" npx electron . --smoke-test | tee smoke.log
+          ELECTRON_CLI="$(node -p "require.resolve('electron/cli.js')")"
+          LAS_USER_DATA="$RUNNER_TEMP/las-smoke" node "$ELECTRON_CLI" . --smoke-test | tee smoke.log
           grep -q SMOKE_OK smoke.log
 
       - name: Electron end-to-end (mock studio)
