@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -160,6 +161,35 @@ class Job(Base):
     finished_at: Mapped[dt.datetime | None]
     deleted_at: Mapped[dt.datetime | None]  # removed from the history; restorable until the trash is emptied
     updated_at: Mapped[dt.datetime] = mapped_column(default=now, onupdate=now)
+
+
+class DreamerConversation(Base):
+    __tablename__ = "dreamer_conversations"
+    __table_args__ = (Index("ix_dreamer_conversations_owner_updated", "device_id", "updated_at"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[dt.datetime] = mapped_column(default=now)
+    updated_at: Mapped[dt.datetime] = mapped_column(default=now)
+
+
+class DreamerMessage(Base):
+    __tablename__ = "dreamer_messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="ck_dreamer_messages_role"),
+        CheckConstraint("kind IN ('chat', 'generation')", name="ck_dreamer_messages_kind"),
+        UniqueConstraint("job_id", "role", name="uq_dreamer_messages_job_role"),
+        Index("ix_dreamer_messages_conversation_id", "conversation_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("dreamer_conversations.id", ondelete="CASCADE"))
+    job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    image_id: Mapped[str | None] = mapped_column(ForeignKey("media.id", ondelete="SET NULL"))
+    role: Mapped[str] = mapped_column(String(10))
+    kind: Mapped[str] = mapped_column(String(10))
+    text: Mapped[str] = mapped_column(Text, default="")
 
 
 class Film(Base):

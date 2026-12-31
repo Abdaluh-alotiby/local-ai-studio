@@ -59,6 +59,7 @@ export default function RootLayout() {
 function Navigation({ paired }: { paired: boolean }) {
   const { c, scheme } = useTheme();
   const { t } = useTranslation();
+  const dreamerEnabled = usePrefs((s) => s.dreamerEnabled === true);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
     ...base,
@@ -73,6 +74,9 @@ function Navigation({ paired }: { paired: boolean }) {
       }}>
         <Stack.Protected guard={paired}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Protected guard={dreamerEnabled}>
+            <Stack.Screen name="dreamer/[id]" options={{ headerShown: false }} />
+          </Stack.Protected>
           <Stack.Screen name="job/[id]" options={{ title: '' }} />
           <Stack.Screen name="media/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="model/[id]" options={{ title: '' }} />

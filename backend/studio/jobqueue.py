@@ -262,6 +262,11 @@ def finish(sess: Session, job_id: str, status: str, *, error_code: str | None = 
     if status == "completed":
         job.progress = 1.0
     sess.flush()
+    if job.task == "dreamer_chat":
+        from studio.dreamer_history import SAVED_CHAT, finish_saved_chat
+
+        if SAVED_CHAT in job.params:
+            finish_saved_chat(sess, job)
     emit(sess, "jobs", f"job.{status}", job_id, job=job_dict(job))
     return job
 

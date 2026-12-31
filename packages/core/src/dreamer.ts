@@ -1,4 +1,4 @@
-import type { DreamerChatBody, DreamerTurn, Job, JobBody, JobCreated, JobRef, Media, ModelList } from '@las/types';
+import type { DreamerChatBody, DreamerSavedMessage, DreamerTurn, Job, JobBody, JobCreated, JobRef, Media, ModelList } from '@las/types';
 
 import { waitForJob } from './jobs';
 
@@ -11,19 +11,23 @@ export class DreamerInputError extends Error {
 }
 
 export interface DreamerMessage {
+  id?: string;
   text: string;
   role: 'user' | 'assistant';
   image?: Media;
+  imageId?: string;
   job?: Job;
+  jobId?: string;
   tool?: true;
 }
 
 interface DreamerApi {
   loadDreamer(): Promise<JobRef>;
-  chatDreamer(body: DreamerChatBody): Promise<JobRef>;
+  chatDreamer(body: DreamerChatBody, idempotencyKey?: string): Promise<JobRef>;
   dreamerJob(id: string): Promise<Job>;
   models(): Promise<ModelList>;
   createJob(body: JobBody, key: string): Promise<JobCreated>;
+  recordDreamerGeneration(conversationId: string, jobId: string): Promise<void>;
 }
 
 interface DreamerState {
@@ -40,8 +44,10 @@ export class DreamerSession {
   private state = INITIAL;
   private readonly listeners = new Set<() => void>();
   private generationAttempt: { request: string; key: string } | null = null;
+  private chatAttempt: { request: string; key: string } | null = null;
 
-  constructor(private readonly api: DreamerApi, private readonly newKey: () => string) {}
+  constructor(private readonly api: DreamerApi, private readonly newKey: () => string,
+    private readonly conversationId?: string) {}
 
   snapshot = (): DreamerState => this.state;
   subscribe = (listener: () => void): (() => void) => {
@@ -51,8 +57,18 @@ export class DreamerSession {
 
   reset = (): void => {
     this.generationAttempt = null;
+    this.chatAttempt = null;
     this.update(INITIAL);
   };
+
+  restore(messages: DreamerSavedMessage[], pendingJobId?: string | null): void {
+    if (this.state.pending) return;
+    this.update({ messages: messages.map((message) => ({
+      id: message.id, role: message.role, text: message.text,
+      imageId: message.image_id ?? undefined, jobId: message.job_id ?? undefined,
+    })), error: null });
+    if (pendingJobId) void this.resumeReply(pendingJobId);
+  }
 
   private update(patch: Partial<DreamerState>): void {
     this.state = { ...this.state, ...patch };
@@ -64,6 +80,23 @@ export class DreamerSession {
       if (this.state !== state) return Promise.reject(new Error('Dreamer session closed'));
       return this.api.dreamerJob(jobId);
     }, id);
+  }
+
+  private async resumeReply(id: string): Promise<void> {
+    this.update({ pending: 'chat' });
+    const attempt = this.state;
+    try {
+      const answer = await this.reply(id, attempt);
+      if (attempt === this.state) this.update({ pending: null, messages: [...attempt.messages, answer] });
+    } catch (error) {
+      if (attempt === this.state) this.update({ pending: null, error });
+    }
+  }
+
+  private async reply(id: string, attempt: DreamerState): Promise<DreamerMessage> {
+    const done = await this.wait(id, attempt);
+    if (!done.output_text?.trim()) throw new DreamerInputError('emptyReply');
+    return { id: `${id}:assistant`, role: 'assistant', text: done.output_text };
   }
 
   async load(): Promise<void> {
@@ -90,19 +123,25 @@ export class DreamerSession {
       this.update({ error: new DreamerInputError('promptRequired') });
       return false;
     }
-    this.update({ pending: intent, error: null });
+    const user: DreamerMessage = { role: 'user', text, image, imageId: image?.id, tool: intent === 'chat' ? undefined : true };
+    this.update({ pending: intent, error: null, messages: [...messages, user] });
     const attempt = this.state;
-    const user: DreamerMessage = { role: 'user', text, image, tool: intent === 'chat' ? undefined : true };
     try {
       let answer: DreamerMessage;
       if (intent === 'chat') {
-        const turns: DreamerTurn[] = messages.filter((m) => !m.tool).slice(-8)
-          .map((m) => ({ role: m.role, text: m.text.slice(0, DREAMER_MESSAGE_LIMIT), image_id: m.image?.id }));
-        turns.push({ role: 'user', text, image_id: image?.id });
-        const { job } = await this.api.chatDreamer({ load_id: loaded, turns });
-        const done = await this.wait(job.id, attempt);
-        if (!done.output_text?.trim()) throw new DreamerInputError('emptyReply');
-        answer = { role: 'assistant', text: done.output_text };
+        const current: DreamerTurn = { role: 'user', text, image_id: image?.id };
+        const turns = this.conversationId ? [current] : [
+          ...messages.filter((m) => !m.tool).slice(-8)
+            .map((m) => ({ role: m.role, text: m.text.slice(0, DREAMER_MESSAGE_LIMIT), image_id: m.imageId })),
+          current,
+        ];
+        const body = { load_id: loaded, turns, conversation_id: this.conversationId };
+        const request = JSON.stringify(body);
+        if (this.chatAttempt?.request !== request) this.chatAttempt = { request, key: this.newKey() };
+        const { job } = await this.api.chatDreamer(body, this.chatAttempt.key);
+        if (attempt !== this.state) return false;
+        this.chatAttempt = null;
+        answer = await this.reply(job.id, attempt);
       } else {
         const task: JobBody['task'] = intent === 'image' ? (image ? 'image_to_image' : 'text_to_image')
           : (image ? 'image_to_video' : 'text_to_video');
@@ -117,15 +156,16 @@ export class DreamerSession {
           this.generationAttempt = { request, key: this.newKey() };
         }
         const { job } = await this.api.createJob(body, this.generationAttempt.key);
+        if (this.conversationId) await this.api.recordDreamerGeneration(this.conversationId, job.id);
         if (attempt !== this.state) return false;
         this.generationAttempt = null;
-        answer = { role: 'assistant', text: '', job, tool: true };
+        answer = { id: `${job.id}:generation`, role: 'assistant', text: '', job, jobId: job.id, tool: true };
       }
       if (attempt !== this.state) return false;
       this.update({ pending: null, messages: [...messages, user, answer] });
       return true;
     } catch (error) {
-      if (attempt === this.state) this.update({ pending: null, error });
+      if (attempt === this.state) this.update({ pending: null, error, messages });
       return false;
     }
   }

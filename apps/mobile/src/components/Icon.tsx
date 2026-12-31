@@ -32,6 +32,8 @@ const ICONS = {
   play: { ios: 'play.fill', android: 'play_arrow' },
   pause: { ios: 'pause.fill', android: 'pause' },
   chevron: { ios: 'chevron.forward', android: 'chevron_right' },
+  chevronBack: { ios: 'chevron.backward', android: 'chevron_left' },
+  send: { ios: 'arrow.up', android: 'arrow_upward' },
   bolt: { ios: 'bolt.fill', android: 'bolt' },
   warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
   server: { ios: 'desktopcomputer', android: 'computer' },

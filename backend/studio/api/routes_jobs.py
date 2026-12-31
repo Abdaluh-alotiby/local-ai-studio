@@ -15,13 +15,24 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from studio import prompts
+from studio import dreamer_history, prompts
 from studio.api.deps import current_device, get_db
 from studio.api.errors import ApiError
-from studio.api.schemas import ERROR_RESPONSES, JobCreated, JobDeleted, JobList, JobOut, JobRef
+from studio.api.schemas import (
+    ERROR_RESPONSES,
+    DreamerConversation,
+    DreamerConversationDetail,
+    DreamerConversationList,
+    JobCreated,
+    JobDeleted,
+    JobList,
+    JobOut,
+    JobRef,
+)
 from studio.auth import audit
 from studio.config import get_settings
 from studio.db import Device, Film, Job, Media
+from studio.db import DreamerConversation as StoredDreamerConversation
 from studio.inference.templates import MAX_PROMPT_CHARS
 from studio.jobqueue import DREAMER_TASKS, TERMINAL, emit, enqueue, job_dict, queue_position, request_cancel, retry
 from studio.media import restore, soft_delete
@@ -230,6 +241,11 @@ class DreamerTurn(BaseModel):
 class DreamerChatBody(BaseModel):
     load_id: str = Field(min_length=1, max_length=32)
     turns: list[DreamerTurn] = Field(min_length=1, max_length=9)
+    conversation_id: str | None = Field(default=None, min_length=1, max_length=32)
+
+
+class DreamerGenerationBody(BaseModel):
+    job_id: str = Field(min_length=1, max_length=32)
 
 
 _DREAMER_MODEL = "the-dreamer"
@@ -281,6 +297,93 @@ def _dreamer_job(db: Session, dev: Device, job_id: str) -> Job:
     return job
 
 
+def _dreamer_chat_snapshot(db: Session, job: Job, position: int | None = None) -> dict:
+    snapshot = job_dict(job, position)
+    if dreamer_history.SAVED_CHAT in job.params:
+        snapshot["params"] = {key: value for key, value in job.params.items()
+                              if key not in ("prompt", dreamer_history.SAVED_CHAT)}
+        reply = dreamer_history.message_for_job(db, job.id, "assistant")
+        snapshot["output_text"] = reply.text if reply else None
+    return snapshot
+
+
+def _owned_dreamer_chat(
+    db: Session, dev: Device, conversation_id: str, *, write: bool = False,
+) -> StoredDreamerConversation:
+    dreamer_history.prepare(db)
+    chat = dreamer_history.owner_chat(db, dev.id, conversation_id, write=write)
+    if chat is None:
+        raise ApiError("not_found", "Dreamer conversation not found", 404)
+    return chat
+
+
+@router.get("/dreamer/conversations", response_model=DreamerConversationList)
+def list_dreamer_conversations(
+    response: Response, db: Session = Depends(get_db), dev: Device = Depends(current_device),
+) -> dict:
+    dreamer_history.prepare(db)
+    chats = db.scalars(select(StoredDreamerConversation).where(StoredDreamerConversation.device_id == dev.id)
+                       .order_by(StoredDreamerConversation.updated_at.desc(), StoredDreamerConversation.id.desc()))
+    response.headers["Cache-Control"] = "no-store"
+    return {"items": [dreamer_history.summary(chat) for chat in chats]}
+
+
+@router.post("/dreamer/conversations", status_code=201, response_model=DreamerConversation)
+def create_dreamer_conversation(
+    response: Response, db: Session = Depends(get_db), dev: Device = Depends(current_device),
+) -> dict:
+    dreamer_history.prepare(db)
+    chat = StoredDreamerConversation(device_id=dev.id)
+    db.add(chat)
+    db.flush()
+    response.headers["Cache-Control"] = "no-store"
+    return dreamer_history.summary(chat)
+
+
+@router.get("/dreamer/conversations/{conversation_id}", response_model=DreamerConversationDetail)
+def get_dreamer_conversation(
+    conversation_id: str, response: Response, db: Session = Depends(get_db), dev: Device = Depends(current_device),
+) -> dict:
+    chat = _owned_dreamer_chat(db, dev, conversation_id)
+    response.headers["Cache-Control"] = "no-store"
+    return dreamer_history.detail(db, chat)
+
+
+@router.post("/dreamer/conversations/{conversation_id}/generation", status_code=204, response_class=Response)
+def attach_dreamer_generation(
+    conversation_id: str, body: DreamerGenerationBody,
+    db: Session = Depends(get_db), dev: Device = Depends(current_device),
+) -> Response:
+    chat = _owned_dreamer_chat(db, dev, conversation_id, write=True)
+    job = db.get(Job, body.job_id)
+    if (not job or job.device_id != dev.id or job.deleted_at or job.kind != "generate"
+            or job.task not in dreamer_history.GENERATION_TASKS):
+        raise ApiError("not_found", "Generation job not found", 404)
+    linked = dreamer_history.message_for_job(db, job.id, "user")
+    if linked and linked.conversation_id != chat.id:
+        raise ApiError("job_already_linked", "This generation is already in another Dreamer conversation.", 409)
+    if not linked:
+        dreamer_history.attach_generation(db, chat, job)
+    return Response(status_code=204)
+
+
+def _saved_dreamer_turns(db: Session, chat_id: str, current: DreamerTurn) -> list[DreamerTurn]:
+    turns: list[DreamerTurn] = []
+    prior = dreamer_history.recent_exchanges(db, chat_id)
+    for user, assistant in zip(prior[::2], prior[1::2], strict=True):
+        image_id = user.image_id
+        if image_id:
+            attachment = db.get(Media, image_id)
+            if not attachment or attachment.deleted_at or attachment.kind != "image":
+                image_id = None
+        if user.text.strip() or image_id:
+            turns += [
+                DreamerTurn(role="user", text=user.text, image_id=image_id),
+                DreamerTurn(role="assistant", text=assistant.text[:1600]),
+            ]
+    return [*turns, current]
+
+
 @router.post("/dreamer/load", status_code=202, response_model=JobRef)
 def load_dreamer(db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
     prompt, _ = _dreamer_prompt([DreamerTurn(role="user", text="Reply with the single word Ready.")])
@@ -290,19 +393,48 @@ def load_dreamer(db: Session = Depends(get_db), dev: Device = Depends(current_de
 
 
 @router.post("/dreamer/chat", status_code=202, response_model=JobRef)
-def chat_dreamer(body: DreamerChatBody, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
+def chat_dreamer(
+    body: DreamerChatBody, response: Response, db: Session = Depends(get_db), dev: Device = Depends(current_device),
+    idempotency_key: str | None = Header(default=None, max_length=100),
+) -> dict:
     load = _dreamer_job(db, dev, body.load_id)
     if load.task != "dreamer_load" or load.status != "completed":
         raise ApiError("dreamer_not_loaded", "Load The Dreamer before sending a message.", 409)
-    prompt, images = _dreamer_prompt(body.turns)
+    response.headers["Cache-Control"] = "no-store"
+    if not body.conversation_id:
+        prompt, images = _dreamer_prompt(body.turns)
+        job, _ = enqueue(db, device_id=dev.id, task="dreamer_chat", model_id=_DREAMER_MODEL,
+                         params={"prompt": prompt}, input_media_ids=images, priority=5)
+        return {"job": job_dict(job, queue_position(db, job))}
+
+    chat = _owned_dreamer_chat(db, dev, body.conversation_id, write=True)
+    if len(body.turns) != 1 or body.turns[0].role != "user":
+        raise ApiError("invalid_parameters", "Send one user message to continue a saved conversation.", 422)
+    turn = body.turns[0]
+    if idempotency_key:
+        existing = db.scalar(select(Job).where(Job.device_id == dev.id, Job.idempotency_key == idempotency_key))
+        if existing:
+            saved = dreamer_history.message_for_job(db, existing.id, "user")
+            if (existing.task != "dreamer_chat" or not saved or saved.conversation_id != chat.id
+                    or saved.text != turn.text.strip() or saved.image_id != turn.image_id):
+                raise ApiError("idempotency_conflict", "The request key is already used for another message.", 409)
+            return {"job": _dreamer_chat_snapshot(db, existing, queue_position(db, existing))}
+    if dreamer_history.pending_job_id(db, chat.id):
+        raise ApiError("conversation_busy", "Wait for the current reply before sending another message.", 409)
+    prompt, images = _dreamer_prompt(_saved_dreamer_turns(db, chat.id, turn))
     job, _ = enqueue(db, device_id=dev.id, task="dreamer_chat", model_id=_DREAMER_MODEL,
-                     params={"prompt": prompt}, input_media_ids=images, priority=5)
-    return {"job": job_dict(job, queue_position(db, job))}
+                     params={"prompt": prompt}, input_media_ids=images, priority=5, idempotency_key=idempotency_key)
+    job.params = {**job.params, dreamer_history.SAVED_CHAT: chat.id}
+    dreamer_history.append_user(db, chat, job, turn.text.strip(), turn.image_id, kind="chat")
+    return {"job": _dreamer_chat_snapshot(db, job, queue_position(db, job))}
 
 
 @router.get("/dreamer/jobs/{job_id}", response_model=JobOut)
-def get_dreamer_job(job_id: str, db: Session = Depends(get_db), dev: Device = Depends(current_device)) -> dict:
-    return job_dict(_dreamer_job(db, dev, job_id))
+def get_dreamer_job(
+    job_id: str, response: Response, db: Session = Depends(get_db), dev: Device = Depends(current_device),
+) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    return _dreamer_chat_snapshot(db, _dreamer_job(db, dev, job_id))
 
 
 @router.post("/jobs/{job_id}/retry", status_code=202, response_model=JobRef)

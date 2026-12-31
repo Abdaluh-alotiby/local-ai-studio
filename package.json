@@ -1,7 +1,7 @@
 {
   "name": "local-ai-studio",
   "private": true,
-  "version": "9.2.0",
+  "version": "0.9.2",
   "description": "Local AI image and video studio: RTX PC backend, iOS/Android/desktop clients",
   "license": "MIT",
   "packageManager": "pnpm@12.10.0",

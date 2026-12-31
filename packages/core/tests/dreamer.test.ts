@@ -20,7 +20,7 @@ function model(id: string, tasks: Model['tasks'], is_default: boolean): Model {
   };
 }
 
-function setup() {
+function setup(conversationId?: string) {
   const ready = job('load', 'dreamer_load');
   const reply = job('chat', 'dreamer_chat', 'What would you like to discuss?');
   const api = {
@@ -33,8 +33,9 @@ function setup() {
       model('video', ['text_to_video'], true),
     ] })),
     createJob: vi.fn(async (body: JobBody, _key: string) => ({ job: job('generation', body.task), created: true })),
+    recordDreamerGeneration: vi.fn(async (_conversationId: string, _jobId: string) => undefined),
   };
-  return { api, session: new DreamerSession(api, () => 'test-key') };
+  return { api, session: new DreamerSession(api, () => 'test-key', conversationId) };
 }
 
 describe('The Dreamer', () => {
@@ -68,5 +69,34 @@ describe('The Dreamer', () => {
     expect(api.chatDreamer.mock.calls[1]?.[0].turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'user']);
     expect(await session.send('/image', undefined)).toBe(false);
     expect(api.createJob).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens saved messages before Load and sends only the new turn to the saved conversation', async () => {
+    const { api, session } = setup('conversation');
+    session.restore([
+      { id: 'first', role: 'user', text: 'What is pictured?', image_id: 'photo' },
+      { id: 'second', role: 'assistant', text: 'A flower.' },
+      { id: 'third', role: 'assistant', text: '', job_id: 'earlier-generation' },
+    ]);
+    expect(session.snapshot().messages[0]).toMatchObject({ id: 'first', imageId: 'photo' });
+    expect(session.snapshot().messages[2]).toMatchObject({ jobId: 'earlier-generation' });
+    expect(await session.send('Follow-up', undefined)).toBe(false);
+    await session.load();
+    expect(await session.send('Follow-up', undefined)).toBe(true);
+    expect(api.chatDreamer).toHaveBeenCalledWith({
+      conversation_id: 'conversation', load_id: 'load', turns: [{ role: 'user', text: 'Follow-up' }],
+    }, 'test-key');
+    expect(await session.send('/image A red flower', undefined)).toBe(true);
+    expect(api.recordDreamerGeneration).toHaveBeenCalledWith('conversation', 'generation');
+  });
+
+  it('resumes a saved pending reply without loading the model or submitting again', async () => {
+    const { api, session } = setup('conversation');
+    session.restore([{ id: 'first', role: 'user', text: 'Hello' }], 'chat');
+    expect(session.snapshot().pending).toBe('chat');
+    await vi.waitFor(() => expect(session.snapshot().messages[1]?.role).toBe('assistant'));
+    expect(api.dreamerJob).toHaveBeenCalledWith('chat');
+    expect(api.loadDreamer).not.toHaveBeenCalled();
+    expect(api.chatDreamer).not.toHaveBeenCalled();
   });
 });

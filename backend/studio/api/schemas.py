@@ -246,6 +246,30 @@ class JobRef(BaseModel):
     job: JobOut
 
 
+class DreamerConversation(BaseModel):
+    id: str
+    title: str
+    created_at: str
+    updated_at: str
+
+
+class DreamerConversationList(BaseModel):
+    items: list[DreamerConversation]
+
+
+class DreamerMessage(BaseModel):
+    id: str
+    role: Literal["user", "assistant"]
+    text: str
+    image_id: str | None = None
+    job_id: str | None = None
+
+
+class DreamerConversationDetail(DreamerConversation):
+    messages: list[DreamerMessage]
+    pending_job_id: str | None = None
+
+
 class JobList(BaseModel):
     items: list[JobOut]
     next_cursor: str | None

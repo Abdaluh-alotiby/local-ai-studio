@@ -14,6 +14,7 @@ from studio import accounts
 from studio.api.deps import require_local_bootstrap
 from studio.api.errors import ApiError
 from studio.config import get_settings
+from studio.jobqueue import DREAMER_TASKS
 
 router = APIRouter(prefix="/api/v1/account", tags=["accounts"])
 
@@ -166,7 +167,8 @@ def me(user: dict = Depends(current)) -> dict:
 def history(user: dict = Depends(current)) -> dict:
     with accounts.user_db(user["id"]) as db:
         return {"items": [dict(row) for row in db.execute("SELECT id, task, model_id, status, created_at "
-                                              "FROM jobs ORDER BY created_at DESC LIMIT 100")]}
+                                              "FROM jobs WHERE task NOT IN (?, ?) ORDER BY created_at DESC LIMIT 100",
+                                              DREAMER_TASKS)]}
 
 
 @router.post("/media", status_code=201)

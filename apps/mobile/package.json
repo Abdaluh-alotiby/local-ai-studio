@@ -1,6 +1,6 @@
 {
   "name": "@las/mobile",
-  "version": "9.2.0",
+  "version": "0.9.2",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.1",

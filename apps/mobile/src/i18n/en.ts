@@ -2,7 +2,11 @@
 export const en = {
   dreamer: {
     title: 'The Dreamer', tab: 'Dreamer', load: 'Load', loadHint: 'Load Qwen3-VL on your Studio PC to start chatting.',
-    start: 'Send a message or attach a photo. Use the buttons or type /image or /video followed by a prompt to generate media.',
+    start: 'Send a message or attach a photo.', startTitle: 'Start a conversation',
+    newChat: 'New chat', back: 'Back', untitled: 'Untitled chat', historyEmpty: 'No saved chats yet',
+    historyEmptyHint: 'Start a new chat to keep your conversation here.',
+    historyError: 'Could not load chats', openError: 'Could not open this chat',
+    copy: 'Copy message', copyError: 'Could not copy the message', attachmentUnavailable: 'Attachment unavailable',
     message: 'Message The Dreamer', you: 'You', attach: 'Attach image', image: 'Make image', video: 'Make video',
     send: 'Send', working: 'Working…', openJob: 'View generation', emptyReply: 'The Dreamer returned an empty reply.',
     promptRequired: 'Enter a prompt for this request.', noModel: 'Install a matching image or video model in Models first.',

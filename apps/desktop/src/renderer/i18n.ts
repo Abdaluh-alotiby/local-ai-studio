@@ -5,6 +5,10 @@ import { initReactI18next } from 'react-i18next';
 export const en = {
   dreamer: {
     title: 'The Dreamer', load: 'Load', loadHint: 'Load Qwen3-VL on your Studio PC to start chatting.',
+    conversations: 'Conversations', conversation: 'Conversation', newChat: 'New chat', noChats: 'No saved chats yet.',
+    loadingChats: 'Loading conversations…', loadingChat: 'Opening conversation…',
+    selectChat: 'Select a conversation', startChat: 'Start a conversation', emptyThread: 'A new conversation',
+    copyMessage: 'Copy message',
     start: 'Send a message or attach a photo. Use the buttons or type /image or /video followed by a prompt to generate media.',
     message: 'Message The Dreamer', you: 'You', attach: 'Attach image', image: 'Make image', video: 'Make video',
     send: 'Send', working: 'Working…', openJob: 'View generation', emptyReply: 'The Dreamer returned an empty reply.',
@@ -305,6 +309,10 @@ type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
 
 export const ar: Shape<typeof en> = {
   dreamer: {
+    conversations: 'المحادثات', conversation: 'المحادثة', newChat: 'محادثة جديدة', noChats: 'لا توجد محادثات محفوظة.',
+    loadingChats: 'جارٍ تحميل المحادثات…', loadingChat: 'جارٍ فتح المحادثة…',
+    selectChat: 'اختر محادثة', startChat: 'ابدأ محادثة', emptyThread: 'محادثة جديدة',
+    copyMessage: 'نسخ الرسالة',
     title: 'الحالم', load: 'تحميل', loadHint: 'حمّل نموذج Qwen3-VL على كمبيوتر الاستوديو لبدء المحادثة.',
     start: 'أرسل رسالة أو أرفق صورة. لإنشاء وسائط، استخدم الأزرار أو اكتب ‎/image‎ أو ‎/video‎ ثم وصف ما تريد.',
     message: 'راسل الحالم', you: 'أنت', attach: 'إرفاق صورة', image: 'إنشاء صورة', video: 'إنشاء فيديو',

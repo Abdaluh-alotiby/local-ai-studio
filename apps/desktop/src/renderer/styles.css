@@ -63,15 +63,40 @@ kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 4px; border: 1px 
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .main > .banner { margin: 10px 14px 0; }
 
-.dreamer-shell { width: min(100%, 880px); margin-inline: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; }
-.dreamer-thread { flex: 1; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.dreamer-message { align-self: flex-start; max-inline-size: 90%; background: var(--surface); border: 1px solid var(--border);
-  padding: 10px 14px; border-radius: var(--r-lg); overflow-wrap: anywhere; white-space: pre-wrap; }
+.dreamer-layout { display: grid; grid-template-columns: clamp(174px, 18vw, 248px) minmax(0, 1fr); min-height: 0; flex: 1; }
+.dreamer-history { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--surface);
+  border-inline-end: 1px solid var(--border); }
+.dreamer-history-header { display: grid; gap: 10px; padding: 15px 12px 10px; }
+.dreamer-history-header h2 { margin: 0; font-size: 13px; color: var(--text-2); }
+.dreamer-history-list { display: flex; flex-direction: column; gap: 10px; overflow: auto; padding: 4px 12px 16px; }
+.dreamer-history-list .banner { flex-wrap: wrap; overflow-wrap: anywhere; }
+.dreamer-history-list ul { display: grid; gap: 3px; list-style: none; margin: 0; padding: 0; }
+.dreamer-chat-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; inline-size: 100%; text-align: start;
+  cursor: pointer; padding: 8px 10px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; }
+.dreamer-chat-link:hover { background: var(--raised); }
+.dreamer-chat-link[aria-current] { background: var(--accent-soft); border-color: var(--border-strong); }
+.dreamer-chat-link strong { font-size: 13px; font-weight: 550; }
+.dreamer-chat-link time { color: var(--text-2); font-size: 11px; }
+.dreamer-welcome { min-height: 0; overflow: auto; display: grid; place-items: center; padding: 20px; }
+.dreamer-welcome .empty .icon { color: var(--accent); }
+.dreamer-shell { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.dreamer-thread-header { padding: 13px 20px; border-block-end: 1px solid var(--border); }
+.dreamer-thread-header h2 { margin: 0; font-size: 15px; text-align: start; }
+.dreamer-scroll { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
+.dreamer-thread, .dreamer-composer { width: min(100%, 850px); margin-inline: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.dreamer-thread .empty { padding-block: 30px; }
+.dreamer-message { align-self: flex-start; min-inline-size: 132px; max-inline-size: min(92%, 70ch); background: var(--surface);
+  border: 1px solid var(--border); display: grid; justify-items: start; gap: 7px; padding: 8px 13px 12px; border-radius: var(--r-lg); }
 .dreamer-message.user { align-self: flex-end; background: var(--accent-soft); }
-.dreamer-message img, .dreamer-upload img { display: block; max-inline-size: 160px; max-block-size: 130px; border-radius: var(--r-sm); }
-.dreamer-composer { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--border); }
-.dreamer-composer .row { flex-wrap: wrap; }
-.dreamer-composer textarea { width: 100%; min-height: 64px; max-height: 180px; resize: vertical; }
+.dreamer-message header { display: flex; align-items: center; justify-content: space-between; min-height: 27px; gap: 24px; width: 100%; }
+.dreamer-message header strong { color: var(--text-2); }
+.dreamer-message .icon-btn { width: 28px; height: 28px; }
+.dreamer-message p { overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
+.dreamer-message img, .dreamer-upload img { display: block; max-inline-size: min(100%, 230px); max-block-size: 160px; border-radius: var(--r-sm); }
+.dreamer-footer { border-block-start: 1px solid var(--border); }
+.dreamer-composer textarea { width: 100%; min-height: 58px; max-height: 160px; padding: 10px 12px; resize: vertical;
+  border: 1px solid var(--border-strong); border-radius: var(--r); background: var(--surface); }
+.dreamer-load p { min-inline-size: min(100%, 200px); }
 .dreamer-brand { color: var(--accent); display: inline-flex; align-items: center; }
 
 .telemetry { display: flex; flex-direction: column; gap: 5px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--bg); }

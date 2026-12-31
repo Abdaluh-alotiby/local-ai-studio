@@ -47,26 +47,67 @@ describe('i18n', () => {
 });
 
 describe('The Dreamer', () => {
-  it('only loads on click and shows a separate composer with explicit media controls', async () => {
+  it('creates a conversation and only loads the model after clicking Load', async () => {
     const warmup = job({ id: 'load1', task: 'dreamer_load', status: 'completed' });
+    const chat = { id: 'c1', title: null, created_at: '2026-11-29T10:00:00Z', updated_at: '2026-11-29T10:00:00Z' };
     const calls: string[] = [];
+    let created = false;
     vi.stubGlobal('las', {
       api: async (method: string) => {
         calls.push(method);
-        return { ok: true, data: method === 'loadDreamer' ? { job: warmup } : warmup };
+        switch (method) {
+          case 'dreamerConversations': return { ok: true, data: { items: created ? [chat] : [] } };
+          case 'createDreamerConversation':
+            created = true;
+            return { ok: true, data: chat };
+          case 'dreamerConversation': return { ok: true, data: { ...chat, messages: [] } };
+          case 'loadDreamer': return { ok: true, data: { job: warmup } };
+          case 'dreamerJob': return { ok: true, data: warmup };
+          default: throw new Error(`Unexpected API method ${method}`);
+        }
       },
     });
     const first = render(<Dreamer />);
+    await screen.findByText('No saved chats yet.');
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(calls).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
+    await screen.findByRole('button', { name: 'Load' });
+    expect(calls).toContain('createDreamerConversation');
+    expect(calls).not.toContain('loadDreamer');
     await act(async () => { screen.getByRole('button', { name: 'Load' }).click(); });
-    expect(calls).toEqual(['loadDreamer', 'dreamerJob']);
+    expect(calls.filter((method) => method === 'loadDreamer' || method === 'dreamerJob')).toEqual(['loadDreamer', 'dreamerJob']);
     expect(screen.getByRole('textbox', { name: 'Message The Dreamer' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Make image' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Make video' })).toBeTruthy();
     first.unmount();
     render(<Dreamer />);
+    await screen.findByText('Select a conversation');
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('opens a saved transcript and copies a reply before loading the model', async () => {
+    const chat = { id: 'fixture-chat', title: 'Story rehearsal', created_at: '2026-11-29T10:00:00Z', updated_at: '2026-11-29T10:01:00Z' };
+    const writeText = vi.fn(async (_value: string) => {});
+    const request = vi.fn(async (method: string) => {
+      switch (method) {
+        case 'dreamerConversations': return { ok: true, data: { items: [chat] } };
+        case 'dreamerConversation': return { ok: true, data: { ...chat, messages: [
+          { id: 'fixture-message-1', role: 'user', text: 'Help name a character.' },
+          { id: 'fixture-message-2', role: 'assistant', text: 'Saved model reply' },
+        ] } };
+        default: throw new Error(`Unexpected API method ${method}`);
+      }
+    });
+    vi.stubGlobal('las', { api: request });
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    render(<Dreamer />);
+    fireEvent.click(await screen.findByRole('button', { name: /Story rehearsal/ }));
+    expect(await screen.findByText('Saved model reply')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Load' })).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    await act(async () => { screen.getAllByRole('button', { name: 'Copy message' }).at(-1)?.click(); });
+    expect(writeText).toHaveBeenCalledWith('Saved model reply');
+    expect(request.mock.calls.map(([method]) => method)).toEqual(['dreamerConversations', 'dreamerConversation']);
   });
 });
 

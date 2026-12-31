@@ -2,7 +2,7 @@
   "expo": {
     "name": "Local AI Studio",
     "slug": "local-ai-studio",
-    "version": "9.2.0",
+    "version": "0.9.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "localaistudio",
