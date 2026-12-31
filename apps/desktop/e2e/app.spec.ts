@@ -158,6 +158,7 @@ test('expand: drag edges, reset, and generate with the displayed sides', async (
   const source = editor.getByRole('img', { name: 'Original image' });
   await expect(generate).toBeDisabled();
 
+  await left.hover();
   const image = await source.boundingBox();
   const grip = await left.boundingBox();
   if (!image || !grip) throw new Error('The source and its left edge must be visible');
@@ -165,9 +166,12 @@ test('expand: drag edges, reset, and generate with the displayed sides', async (
   const y = grip.y + grip.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x - image.width * 0.15, y, { steps: 5 });
-  await page.mouse.up();
-  await expect(left).toHaveAttribute('aria-valuenow', '15');
+  try {
+    await page.mouse.move(x - image.width * 0.15, y);
+    await expect(left).toHaveAttribute('aria-valuenow', '15');
+  } finally {
+    await page.mouse.up();
+  }
   await expect(generate).toBeEnabled();
 
   await editor.getByRole('button', { name: 'Reset edges' }).click();
