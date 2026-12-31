@@ -4,7 +4,7 @@
   "version": "9.2.0",
   "description": "Local AI image and video studio: RTX PC backend, iOS/Android/desktop clients",
   "license": "MIT",
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.10.0",
   "engines": {
     "node": ">=22"
   },
