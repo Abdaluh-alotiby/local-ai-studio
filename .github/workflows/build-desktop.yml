@@ -72,7 +72,9 @@ jobs:
 
       - name: Electron end-to-end against the built app (mock studio)
         working-directory: apps/desktop
-        run: npx playwright test e2e/app.spec.ts
+        run: |
+          PLAYWRIGHT_CLI="$(node -p "require.resolve('@playwright/test/cli')")"
+          node "$PLAYWRIGHT_CLI" test e2e/app.spec.ts
 
       - name: Checksums
         working-directory: apps/desktop/release
